@@ -1,0 +1,92 @@
+using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace ComputerShop.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[EnableRateLimiting("fixed")]
+public class ProductController : ControllerBase
+{
+    private readonly IProductService _productService;
+    public ProductController(IProductService productService)
+    {
+        _productService = productService;
+    }
+
+    [HttpGet("homepage")]
+    public async Task<ActionResult<HomepageDTO>> GetHomepage()
+    {
+        var topSales = await _productService.GetTopSalesAsync();
+        var trending = await _productService.GetTrendingAsync();
+        var highestRated = await _productService.GetHighestRatedAsync();
+        return Ok(new HomepageDTO
+        {
+            TopSales = topSales,
+            Trending = trending,
+            HighestRated = highestRated
+        });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<ProductDetailsDto>> GetById(int id)
+    {
+        var product = await _productService.GetProductDetailsAsync(id);
+        return Ok(product);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<PagedProductResponseDto>> GetFiltered([FromQuery] ProductFilterDto filter)
+    {
+        var products = await _productService.GetFilteredProductsAsync(filter);
+        return Ok(products);
+    }
+
+    [HttpPost("list")]
+    public async Task<ActionResult<List<ProductResponseDTO>>> GetByIds([FromBody] List<int> ids)
+    {
+        if (ids == null || !ids.Any())
+            return Ok(new List<ProductResponseDTO>());
+        try
+        {
+            return Ok(await _productService.GetProductsByIdsAsync(ids));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Create(ProductCreateDTO dto)
+    {
+        try
+        {
+            await _productService.CreateProductAsync(dto);
+            return Created();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
+    {
+        
+        return NoContent();
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await _productService.SoftDeleteProductAsync(id);
+        return NoContent();
+    }
+}

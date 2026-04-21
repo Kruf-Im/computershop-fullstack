@@ -1,0 +1,133 @@
+using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Interfaces;
+using ComputerShop.Core.Models;
+
+namespace ComputerShop.Infrastructure.Services;
+
+public class CartService : ICartService
+{
+    private readonly ICartRepository _cartRepository;
+    private readonly IProductRepository _productRepository;
+    
+    public CartService(ICartRepository cartRepository, IProductRepository productRepository)
+    {
+        _cartRepository = cartRepository;
+        _productRepository = productRepository;
+    }
+    
+    public async Task<CartResponseDTO> GetCart(int userId)
+    {
+        var cart = await _cartRepository.FindCartByUserId(userId);
+        if (cart == null || cart.Items.Count == 0)
+        {
+            return new CartResponseDTO(){Items = new List<CartItemResponseDTO>(), TotalSum = 0 };
+        }
+        var response = new CartResponseDTO()
+        {
+            Items = cart.Items.Select(c => new CartItemResponseDTO()
+            {
+                Id = c.ProductId,
+                Name = c.Product.Name,
+                Price = c.Product.Price,
+                OldPrice = c.Product.OldPrice,
+                Quantity = c.Quantity,
+                Stock = c.Product.Stock,
+                IsInStock = c.Product.Stock > 0,
+                MainImage = c.Product.MainImage?.ImageUrl ?? "placeholder.jpg",
+                TotalItemPrice = c.Product.Price * c.Quantity,
+            }).ToList(),
+        };
+        response.TotalSum = response.Items.Sum(i => i.TotalItemPrice);
+        return response;
+    }
+
+    public async Task<int> AddToCartAsync(int userId, int productId)
+    {
+        var cart = await _cartRepository.FindCartByUserId(userId);
+        if (cart == null)
+        {
+            cart = new Cart() { UserId = userId, Items = new List<CartItem>(), CreatedAt = DateTime.UtcNow };
+            await _cartRepository.CreateAsync(cart);
+            cart = await _cartRepository.FindCartByUserId(userId);
+        }
+        var product = await _productRepository.GetByIdAsync(productId);
+        if (product == null) throw new Exception("Товар не знайдено");
+        
+        var existingProduct = cart.Items.FirstOrDefault(i => i.ProductId == productId);
+        if (existingProduct != null)
+        {
+            if (existingProduct.Quantity + 1 > product.Stock)
+                throw new Exception("Недостатньо товару на складі.");
+
+            existingProduct.Quantity++;
+        }
+        else
+        {
+            if (product.Stock < 1)
+                throw new Exception("Товару немає в наявності");
+            cart.Items.Add(new CartItem() { ProductId = productId, Quantity = 1 });
+        }
+        await _cartRepository.UpdateAsync(cart);
+        return cart.Items.Count;;
+    }
+
+    public async Task<int> UpdateQuantityAsync(int userId, int productId, int quantity)
+    {
+        var cart = await _cartRepository.FindCartByUserId(userId);
+        if (cart == null) 
+            return 0;
+        var item = cart.Items.FirstOrDefault(i => i.ProductId == productId);
+        if (item == null)
+            return cart.Items.Count;
+        if (quantity <= 0)
+        {
+            cart.Items.Remove(item);
+        }
+        else
+        {
+            if (quantity > item.Product.Stock)
+                throw new Exception("Недостатньо товару на складі.");
+            item.Quantity = quantity;
+        }
+        await _cartRepository.UpdateAsync(cart);
+        return cart.Items.Count;
+    }
+
+    public async Task<int> RemoveFromCartAsync(int userId, int productId)
+    {
+        var cart = await _cartRepository.FindCartByUserId(userId);
+        if (cart == null) 
+            return 0;
+        var item = cart?.Items.FirstOrDefault(i => i.ProductId == productId);
+        if (item != null)
+        {
+            cart.Items.Remove(item);
+            await _cartRepository.UpdateAsync(cart);
+        }
+        return cart.Items.Count;
+    }
+
+    public async Task<int> ClearCartAsync(int userId)
+    {
+        var cart  = await _cartRepository.FindCartByUserId(userId);
+        if (cart != null)
+        {
+            cart.Items.Clear();
+            await _cartRepository.UpdateAsync(cart);
+        }
+        return cart.Items.Count;
+    }
+
+    public async Task<List<int>> GetCartIdsAsync(int userId)
+    {
+        var cart = await _cartRepository.FindCartByUserId(userId);
+    
+        if (cart == null || cart.Items == null)
+        {
+            return new List<int>();
+        }
+        return cart.Items
+            .Select(i => i.ProductId)
+            .ToList();
+    }
+}

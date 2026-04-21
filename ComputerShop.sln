@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ComputerShop.API", "ComputerShop.API\ComputerShop.API.csproj", "{9F0DB630-CD26-4D76-B43C-270A3D4D1B6F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ComputerShop.Infrastructure", "ComputerShop.Infrastructure\ComputerShop.Infrastructure.csproj", "{F14B9A17-6818-45F6-A19B-0B62047CA330}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ComputerShop.Core", "ComputerShop.Core\ComputerShop.Core.csproj", "{01E84E5B-E4B0-4839-8F55-0899BDA4902F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9F0DB630-CD26-4D76-B43C-270A3D4D1B6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F0DB630-CD26-4D76-B43C-270A3D4D1B6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F0DB630-CD26-4D76-B43C-270A3D4D1B6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F0DB630-CD26-4D76-B43C-270A3D4D1B6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F14B9A17-6818-45F6-A19B-0B62047CA330}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F14B9A17-6818-45F6-A19B-0B62047CA330}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F14B9A17-6818-45F6-A19B-0B62047CA330}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F14B9A17-6818-45F6-A19B-0B62047CA330}.Release|Any CPU.Build.0 = Release|Any CPU
+		{01E84E5B-E4B0-4839-8F55-0899BDA4902F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{01E84E5B-E4B0-4839-8F55-0899BDA4902F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{01E84E5B-E4B0-4839-8F55-0899BDA4902F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{01E84E5B-E4B0-4839-8F55-0899BDA4902F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
