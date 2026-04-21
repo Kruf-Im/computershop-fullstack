@@ -1,5 +1,25 @@
+# .NET
 bin/
 obj/
 /packages/
+appsettings.Development.json
+*.db
+*.db-shm
+*.db-wal
+
+# Node / React
+node_modules/
+dist/
+build/
+.env
+.env.local
+
+# JetBrains / Rider
+.idea/
 riderModule.iml
 /_ReSharper.Caches/
+*.sln.iml
+
+# OS files
+.DS_Store
+Thumbs.db
