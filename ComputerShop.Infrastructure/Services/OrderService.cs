@@ -215,13 +215,11 @@ public class OrderService : IOrderService
             throw new Exception("Замовлення не знайдено");
         if (order.Status == dto.Status)
             return;
-        if (order.Status == OrderStatus.Completed )
-            throw new Exception($"Неможливо змінити статус замовлення, яке вже має статус 'Виконано'");
 
         if (dto.Status == OrderStatus.Shipping || dto.Status == OrderStatus.Delivered || dto.Status == OrderStatus.Completed)
         {
             if (string.IsNullOrWhiteSpace(dto.TrackingNumber) && string.IsNullOrWhiteSpace(order.TrackingNumber))
-                throw new Exception("Для цього статусу потрібно вказати ТТН");
+                throw new Exception("Будь ласка, введіть ТТН для зміни статусу");
 
             if (!string.IsNullOrWhiteSpace(dto.TrackingNumber))
             {

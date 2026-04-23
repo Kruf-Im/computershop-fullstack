@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import agent from '../../../api/axios';
 import { formatPrice, formatPhoneNumber, statusFormats, paymentFormats, deliveryFormats, formatTTN } from '../../../utils/formatting';
-import { ChevronLeft, ChevronRight, Package, ClipboardCheck,AlertCircle} from 'lucide-react';
+import { ChevronRight, Undo2} from 'lucide-react';
 
 export default function OrdersAdminPage() {
     const [ordersData, setOrdersData] = useState({ items: [], totalPages: 0, totalCount: 0 });
@@ -11,6 +11,7 @@ export default function OrdersAdminPage() {
     const [status, setStatus] = useState(null);
     const [sortOrder, setSortOrder] = useState("desc");
     const [expandedOrderId, setExpandedOrderId] = useState(null);
+    const [errors, setErrors] = useState({});
     
     const [ttnInputs, setTtnInputs] = useState({});
 
@@ -39,16 +40,17 @@ export default function OrdersAdminPage() {
     useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
     const handleUpdateStatus = async (orderId, newStatus) => {
-        // 1. Шукаємо в стейті, якщо порожньо - беремо оригінальний ТТН із замовлення
+        setErrors(prev => ({ ...prev, [orderId]: null }));
+
         const currentOrder = ordersData.items.find(o => o.orderId === orderId);
         const ttnFromState = ttnInputs[orderId];
-        
-        // Якщо в стейті undefined (поле не чіпали), беремо trackingNumber з бази
         const ttn = ttnFromState !== undefined ? ttnFromState : (currentOrder?.trackingNumber || "");
         
-        if (newStatus === 'Shipping' && !ttn) {
-            alert("Будь ласка, введіть ТТН для відправки");
-            return;
+        if (newStatus === 'Shipping' || newStatus === 'Delivered' || newStatus === 'Completed') {
+            if (!ttn) {
+                setErrors(prev => ({ ...prev, [orderId]: "Будь ласка, введіть ТТН для зміни статусу" }));
+                return;
+            }
         }
 
         try {
@@ -57,16 +59,15 @@ export default function OrdersAdminPage() {
                 trackingNumber: ttn || null
             });
             
-            // Очищуємо запис у стейті для цього замовлення після успіху, 
-            // щоб при наступному розкритті дані підтягнулися вже оновлені з сервера
             const newTtnInputs = { ...ttnInputs };
             delete newTtnInputs[orderId];
             setTtnInputs(newTtnInputs);
 
             fetchOrders();
-            alert("Статус оновлено");
-        } catch (err) {
-            alert(err.response?.data || "Помилка при оновленні статусу");
+        } catch (ex) {
+            const errorData = ex.response?.data;
+            const msg = errorData?.errors?.TrackingNumber?.[0] || errorData || "Помилка оновлення";
+            setErrors(prev => ({ ...prev, [orderId]: msg }));
         }
     };
 
@@ -128,7 +129,7 @@ export default function OrdersAdminPage() {
                                         </span>
                                     </div>
                                     <div className="text-xs text-gray-400 font-medium">
-                                        {new Date(order.createdAt).toLocaleString("uk-UA")}
+                                        {"Від " + new Date(order.createdAt).toLocaleString("uk-UA")}
                                     </div>
                                 </div>
 
@@ -149,7 +150,7 @@ export default function OrdersAdminPage() {
                                         <div className="text-xs text-gray-400 uppercase font-bold">Сума</div>
                                         <div className="font-bold text-lg">{formatPrice(order.totalPrice)} ₴</div>
                                     </div>
-                                    <ChevronRight className={`text-gray-300 transition-transform duration-300 ${expandedOrderId === order.orderId ? 'rotate-90' : ''}`} />
+                                    <ChevronRight className={`text-gray-300 transition-transform duration-100 ${expandedOrderId === order.orderId ? 'rotate-90' : ''}`} />
                                 </div>
                             </div>
 
@@ -176,12 +177,13 @@ export default function OrdersAdminPage() {
                                             <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
                                                 <h4 className="font-bold text-gray-900 border-b pb-2">Керування</h4>
                                                 
-                                                <div className="space-y-3">
-                                                    <label className="text-xs font-bold text-gray-400 uppercase">Оновити статус</label>
-                                                    <div className="grid grid-cols-2 gap-2">
-                                                        {['Packing', 'Shipping', 'Delivered', 'Completed', 'Cancelled'].map(s => (
-                                                            <button 
-                                                                key={s}
+                                                {order.status !== 'Cancelled' && (
+                                                    <div className="space-y-3">
+                                                        <label className="text-xs font-bold text-gray-400 uppercase">Статус замовлення</label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            {['Packing', 'Shipping', 'Delivered', 'Completed', 'Cancelled'].map(s => (
+                                                                <button 
+                                                                    key={s}
                                                                 onClick={() => handleUpdateStatus(order.orderId, s)}
                                                                 disabled={order.status === s}
                                                                 className={`py-2 text-[10px] font-black uppercase rounded-lg border transition-all ${
@@ -194,15 +196,27 @@ export default function OrdersAdminPage() {
                                                             </button>
                                                         ))}
                                                     </div>
-                                                </div>
+                                                </div>)}
+                                                {order.status === 'Cancelled' && (
+                                                    <div className="space-y-3">
+                                                        <label className="text-xs font-bold text-gray-400 uppercase">Замовлення скасовано</label>
+                                                        <button 
+                                                            onClick={() => handleUpdateStatus(order.orderId, 'Packing')}
+                                                            className="w-full py-2.5 text-[11px] font-black uppercase rounded-lg border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all flex items-center justify-center gap-2 shadow-sm"
+                                                        >
+                                                            <Undo2 size={16} />
+                                                            Відновити замовлення
+                                                        </button>
+                                                    </div>
+                                                )}
 
-                                                <div className="pt-4 border-t border-dashed border-gray-100">
-                                                    <label className="text-xs font-bold text-gray-400 uppercase mb-2 block">Номер ТТН (Нова Пошта)</label>
+                                                {order.status === 'Packing' && (<div className="pt-4 border-t border-dashed border-gray-100">
+                                                    <label className="text-xs font-bold text-gray-400 uppercase">Номер ТТН</label>
                                                     <div className="flex gap-2">
                                                         <input 
                                                             type="text"
                                                             readOnly={order.trackingNumber && (order.status === 'Completed' || order.status === 'Cancelled')}
-                                                            placeholder="Введіть номер ТТН"
+                                                            placeholder="00 0000 0000 0000"
                                                             value={formatTTN(ttnInputs[order.orderId] !== undefined ? ttnInputs[order.orderId] : (order.trackingNumber || ""))}
                                                             onChange={(e) => {
                                                                 const rawValue = e.target.value.replace(/\D/g, "").substring(0, 14);
@@ -211,7 +225,12 @@ export default function OrdersAdminPage() {
                                                             className="flex-1 p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
                                                         />
                                                     </div>
-                                                </div>
+                                                </div>)}
+                                                {errors[order.orderId] && (
+                                                    <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 animate-in fade-in slide-in-from-top-1">
+                                                        <span className="text-xs font-bold">{errors[order.orderId]}</span>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Details Info */}
@@ -222,6 +241,12 @@ export default function OrdersAdminPage() {
                                                                     <p className="text-sm font-medium">{order.recepientName}</p>
                                                                     <p className="text-sm ">{ formatPhoneNumber(order.recepientPhone)}</p>
                                                                 </div>
+                                                                {order.trackingNumber && (
+                                                                    <div>
+                                                                        <h4 className="text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">ТТН</h4>
+                                                                        <p className="text-sm font-medium">{formatTTN(order.trackingNumber)}</p>
+                                                                    </div>
+                                                                )}
                                                                 <div>
                                                                     <h4 className="text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">Доставка</h4>
                                                                     <p className="text-sm font-medium">{deliveryFormats[order.deliveryMethod] || order.deliveryMethod}</p>
