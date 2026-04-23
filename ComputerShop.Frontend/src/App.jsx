@@ -20,6 +20,7 @@ import NotFoundAdminPage from './app/pages/admin/NotFoundAdminPage'
 import ReviewsAdminPage from './app/pages/admin/ReviewsAdminPage'
 import CheckoutPage from './app/pages/CheckoutPage'
 import OrdersAdminPage from './app/pages/admin/OrdersAdminPage'
+import ProductsAdminPage from './app/pages/admin/ProductsAdminPage'
 
 function App() {
   return (
@@ -63,7 +64,7 @@ function App() {
 
         <Route path='/admin' element={<AdminRoot />}>
           <Route index element={<div>Панель керування</div>} />
-          <Route path="products" element={<div>Товари</div>} />
+          <Route path="products" element={<ProductsAdminPage />} />
           <Route path="orders" element={<OrdersAdminPage />} />
           <Route path="reviews" element={<ReviewsAdminPage />} />
           <Route path='*' element={<NotFoundAdminPage />} />
