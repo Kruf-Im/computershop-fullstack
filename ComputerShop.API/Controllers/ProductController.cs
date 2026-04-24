@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.DTOs.Search;
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +46,20 @@ public class ProductController : ControllerBase
         return Ok(products);
     }
 
+    [HttpGet("admin")]
+    public async Task<ActionResult<PagedResponseDto<ProductDetailsDto>>> GetAdmin([FromQuery] AdminFilterDto filter)
+    {
+        try
+        {
+            var products = await _productService.GetProductsAdminAsync(filter);
+            return Ok(products);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     [HttpPost("list")]
     public async Task<ActionResult<List<ProductResponseDTO>>> GetByIds([FromBody] List<int> ids)
     {
@@ -82,11 +97,33 @@ public class ProductController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id}/restore")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Restore(int id)
+    {
+        try
+        {
+            await _productService.RestoreProductAsync(id);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        await _productService.SoftDeleteProductAsync(id);
-        return NoContent();
+        try
+        {
+            await _productService.SoftDeleteProductAsync(id);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 }

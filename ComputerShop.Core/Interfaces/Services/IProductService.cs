@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.DTOs.Search;
 
 namespace ComputerShop.Core.Interfaces;
 
@@ -14,4 +15,5 @@ public interface IProductService
     public Task SoftDeleteProductAsync(int id);
     public Task RestoreProductAsync(int id);
     public Task<List<ProductResponseDTO>> GetProductsByIdsAsync(List<int> ids);
+    public Task<PagedResponseDto<ProductDetailsDto>> GetProductsAdminAsync(AdminFilterDto filter);
 }

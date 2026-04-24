@@ -1,3 +1,4 @@
+using AutoMapper;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.DTOs.Search;
 using ComputerShop.Core.Interfaces;
@@ -10,10 +11,12 @@ public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
     private readonly ICategoryService _categoryService;
-    public ProductService(IProductRepository productRepository, ICategoryService categoryService)
+    private readonly IMapper _mapper;
+    public ProductService(IProductRepository productRepository, ICategoryService categoryService, IMapper mapper)
     {
         _productRepository = productRepository;
         _categoryService = categoryService;
+        _mapper = mapper;
     }
     public async Task<List<ProductResponseDTO>> GetTopSalesAsync()
     {
@@ -106,23 +109,13 @@ public class ProductService : IProductService
         
         var totalCount = await productQuery.CountAsync();
         
-        var items = await productQuery
+        var products = await productQuery
             .Include(p => p.MainImage)
             .Include(p => p.Reviews)
             .Skip((filter.PageNumber - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(p => new ProductResponseDTO
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Price = p.Price,
-                OldPrice = p.OldPrice,
-                IsInStock = p.Stock > 0,
-                MainImage = p.MainImage != null ? p.MainImage.ImageUrl : "placeholder.jpg",
-                Rating = p.Reviews.Any(r => r.IsApproved) ? (int)p.Reviews.Where(r => r.IsApproved).Average(r => r.Rating) : 0,
-                ReviewsCount = p.Reviews.Count(r => r.IsApproved)
-            })
             .ToListAsync();
+        var items = _mapper.Map<List<ProductResponseDTO>>(products);
 
         return new PagedProductResponseDto
         {
@@ -137,26 +130,55 @@ public class ProductService : IProductService
         };
     }
     
+    public async Task<PagedResponseDto<ProductDetailsDto>> GetProductsAdminAsync(AdminFilterDto filter)
+    {
+        var query = _productRepository.GetQueryable()
+            .IgnoreQueryFilters() 
+            .AsNoTracking();
+        query = filter.Status switch
+        {
+            "In Stock" => query.Where(p => !p.IsDeleted && p.Stock > 0),
+            "Out of Stock" => query.Where(p => !p.IsDeleted && p.Stock == 0),
+            "Deleted" => query.Where(p => p.IsDeleted),
+            _ => query
+        };
+        if (!string.IsNullOrEmpty(filter.Search))
+        {
+            query = query.Where(p => EF.Functions.Like(p.Name, $"%{filter.Search}%") 
+                                     || EF.Functions.Like(p.Description, $"%{filter.Search}%"));
+        }
+
+        var orderedQuery = query.OrderByDescending(p => p.Id);
+
+        var totalCount = await query.CountAsync();
+
+        var products = await query
+            .Include(p => p.MainImage)
+            .Include(p => p.Reviews)
+            .Include(p => p.ProductSpecifications)
+            .ThenInclude(ps => ps.SpecificationKey)
+            .Include(p => p.Category)
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        var items = _mapper.Map<List<ProductDetailsDto>>(products);
+
+        return new PagedResponseDto<ProductDetailsDto>
+        { 
+            Items = items, 
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize),
+            CurrentPage = filter.PageNumber
+        };
+    }
+    
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
     {
         var product = await _productRepository.GetDetailedByIdAsync(id);
-        return new ProductDetailsDto()
-        {
-            Id = product.Id,
-            Name = product.Name,
-            Description = product.Description,
-            Price = product.Price,
-            OldPrice = product.OldPrice,
-            Stock = product.Stock,
-            IsInStock = product.Stock > 0,
-            Rating = product.Reviews.Any(r=>r.IsApproved) ? (int)product.Reviews.Where(r=> r.IsApproved).Average(r => r.Rating) : 0,
-            ReviewsCount = product.Reviews.Where(r=>r.IsApproved).ToList().Count,
-            ImageURLs = product.Images.Select(i => i.ImageUrl).Take(8).ToList(),
-            ProductSpecifications = product.ProductSpecifications
-                .Select(ps => new ProductSpecificationDto {Name = ps.SpecificationKey.Name, Value = ps.Value})
-                .ToList(),
-            CategoryPath = await _categoryService.GetCategoryPathAsync(product.CategoryId)
-        };
+        var dto = _mapper.Map<ProductDetailsDto>(product);
+        dto.CategoryPath = await _categoryService.GetCategoryPathAsync(product.CategoryId);
+        return dto;
     }
 
     public async Task CreateProductAsync(ProductCreateDTO productCreateDTO)
@@ -226,21 +248,14 @@ public class ProductService : IProductService
     {
         var products = await _productRepository.GetQueryable()
             .Where(p => ids.Contains(p.Id) && !p.IsDeleted)
-            .Select(p=> new ProductResponseDTO
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Price = p.Price,
-                OldPrice = p.OldPrice,
-                IsInStock = p.Stock > 0,
-                MainImage = p.MainImage != null ? p.MainImage.ImageUrl : "placeholder.jpg",
-                Rating = p.Reviews.Any(r=>r.IsApproved) ? (int)p.Reviews.Where(r=> r.IsApproved).Average(r => r.Rating) : 0,
-                ReviewsCount = p.Reviews.Where(r=>r.IsApproved).ToList().Count,
-            }).ToListAsync();
+            .ToListAsync();
+        var items = _mapper.Map<List<ProductResponseDTO>>(products);
         return ids
-            .Select(id => products.FirstOrDefault(p => p.Id == id))
+            .Select(id => items.FirstOrDefault(p => p.Id == id))
             .Where(p => p != null)
             .Cast<ProductResponseDTO>()
             .ToList();
     }
+
+    
 }
