@@ -5,15 +5,17 @@ namespace ComputerShop.Core.Interfaces;
 
 public interface IProductService
 {
-    public Task<List<ProductResponseDTO>> GetTopSalesAsync();
-    public Task<List<ProductResponseDTO>> GetTrendingAsync();
-    public Task<List<ProductResponseDTO>> GetHighestRatedAsync();
-    public Task<PagedProductResponseDto> GetFilteredProductsAsync(ProductFilterDto filter);
-    public Task<ProductDetailsDto> GetProductDetailsAsync(int id);
-    public Task CreateProductAsync(ProductCreateDTO productCreateDTO);
-    public Task UpdateProductAsync(); // ProductUpdateDto as a parameter here
-    public Task SoftDeleteProductAsync(int id);
-    public Task RestoreProductAsync(int id);
-    public Task<List<ProductResponseDTO>> GetProductsByIdsAsync(List<int> ids);
-    public Task<PagedResponseDto<ProductDetailsDto>> GetProductsAdminAsync(AdminFilterDto filter);
+    Task<List<ProductResponseDTO>> GetTopSalesAsync();
+    Task<List<ProductResponseDTO>> GetTrendingAsync();
+    Task<List<ProductResponseDTO>> GetHighestRatedAsync();
+    Task<PagedProductResponseDto> GetFilteredProductsAsync(ProductFilterDto filter);
+    Task<ProductDetailsDto> GetProductDetailsAsync(int id);
+    Task CreateProductAsync(ProductCreateDTO productCreateDTO);
+    Task UpdateProductAsync(); // ProductUpdateDto as a parameter here
+    Task SoftDeleteProductAsync(int id);
+    Task RestoreProductAsync(int id);
+    Task<List<ProductResponseDTO>> GetProductsByIdsAsync(List<int> ids);
+    Task<PagedResponseDto<ProductDetailsDto>> GetProductsAdminAsync(AdminFilterDto filter);
+    Task UpdateStockAsync(int id, UpdateStockDto dto);
+    Task UpdateDiscountAsync(int id, UpdateDiscountDto dto);
 }

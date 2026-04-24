@@ -172,10 +172,52 @@ public class ProductService : IProductService
             CurrentPage = filter.PageNumber
         };
     }
-    
+
+    public async Task UpdateStockAsync(int id, UpdateStockDto dto)
+    {
+        var product = await _productRepository.GetByIdAsync(id);
+        if (product == null)
+            throw new Exception("Товар не знайдено");
+        
+        product.Stock = dto.Stock;
+        await _productRepository.UpdateAsync(product);
+    }
+
+    public async Task UpdateDiscountAsync(int id, UpdateDiscountDto dto)
+    {
+        var product = await _productRepository.GetByIdAsync(id);
+        if (product == null)
+            throw new Exception("Товар не знайдено");
+
+        if (!dto.DiscountedPrice.HasValue)
+        {
+            if (product.OldPrice.HasValue)
+            {
+                product.Price = product.OldPrice.Value;
+                product.OldPrice = null;
+            }
+        }
+        else
+        {
+            if (!product.OldPrice.HasValue)
+            {
+                product.OldPrice = product.Price;
+            }
+            if (dto.DiscountedPrice >= product.OldPrice)
+            {
+                throw new Exception("Акційна ціна має бути меншою за основну");
+            }
+
+            product.Price = dto.DiscountedPrice.Value;
+        }
+        await _productRepository.UpdateAsync(product);
+    }
+
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
     {
         var product = await _productRepository.GetDetailedByIdAsync(id);
+        if (product == null || product.IsDeleted)
+            throw new Exception("Товар не знайдено");
         var dto = _mapper.Map<ProductDetailsDto>(product);
         dto.CategoryPath = await _categoryService.GetCategoryPathAsync(product.CategoryId);
         return dto;
@@ -189,7 +231,7 @@ public class ProductService : IProductService
             .Select(url => new ProductImage { ImageUrl = url, CreatedAt = DateTime.UtcNow })
             .ToList();
 
-        var mainImage = new ProductImage { ImageUrl = productCreateDTO.MainImageUrl, CreatedAt = DateTime.UtcNow };
+        var mainImage = new ProductImage { ImageUrl = productCreateDTO.ImageUrls[0], CreatedAt = DateTime.UtcNow };
         allImages.Add(mainImage);
 
         // 2. Створюємо продукт, АЛЕ не встановлюємо властивість MainImage (об'єкт)

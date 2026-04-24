@@ -97,6 +97,36 @@ public class ProductController : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("{id}/stock")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateStock(int id, UpdateStockDto dto)
+    {
+        try
+        {
+            await _productService.UpdateStockAsync(id, dto);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+    
+    [HttpPatch("{id}/discount")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateDiscount(int id, UpdateDiscountDto dto)
+    {
+        try
+        {
+            await _productService.UpdateDiscountAsync(id, dto);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     [HttpPost("{id}/restore")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Restore(int id)

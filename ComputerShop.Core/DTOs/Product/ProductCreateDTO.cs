@@ -17,8 +17,8 @@ public class ProductCreateDTO
     [Required(ErrorMessage = "Категорія є обов'язковою")]
     [Range(1, int.MaxValue)]
     public int CategoryId { get; set; }
-    [Required(ErrorMessage = "Головне зображення є обов'язковим")]
-    public string MainImageUrl { get; set; }
+    [Required]
+    [Range(1, 8, ErrorMessage = "Товар повинен мати від 1 до 8 зображень")]
     public List<string> ImageUrls { get; set; } = new List<string>();
     public List<SpecificationValueDTO> Specifications { get; set; } = new List<SpecificationValueDTO>(); 
 }

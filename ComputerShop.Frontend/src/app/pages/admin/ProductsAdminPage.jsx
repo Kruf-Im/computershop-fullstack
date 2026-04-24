@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import agent from '../../../api/axios';
 import { formatPrice } from '../../../utils/formatting';
-import { ChevronLeft, ChevronRight, Package, Plus, Edit, Trash2, RotateCcw, Eye, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, Save } from 'lucide-react';
 import { pluralizeReviews } from '../../../utils/pluralize';
 
 export default function ProductsAdminPage() {
@@ -11,6 +11,9 @@ export default function ProductsAdminPage() {
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState(null); 
     const [expandedProductId, setExpandedProductId] = useState(null);
+    const [editStockData, setEditStockData] = useState({}); 
+    const [editDiscountData, setEditDiscountData] = useState({}); 
+    const [errors, setErrors] = useState({});
 
     const filterButtons = [
         { id: null, label: "Всі" },
@@ -22,7 +25,6 @@ export default function ProductsAdminPage() {
     const fetchProducts = useCallback(async () => {
         setLoading(true);
         try {
-            // Використовуємо адмінський ендпоїнт
             let url = `/product/admin?PageNumber=${page}&PageSize=10`;
             if (status) url += `&Status=${status}`;
             
@@ -36,6 +38,49 @@ export default function ProductsAdminPage() {
     }, [page, status]);
 
     useEffect(() => { fetchProducts(); }, [fetchProducts]);
+
+    const handleUpdateStock = async (productId) => {
+        if (!window.confirm("Ви впевнені, що хочете оновити кількість цього товару на складі?")) {
+            return;
+        }
+        setErrors(prev => ({ ...prev, [productId]: null }));
+        const newStock = editStockData[productId]?.stock;
+        if (newStock === undefined) return;
+
+        try {
+            await agent.patch(`/product/${productId}/stock`, { stock: parseInt(newStock) });
+            fetchProducts();
+        } catch (ex) {
+            const msg = ex.response?.data?.errors?.Stock?.[0] || ex.response?.data || "Помилка оновлення кількості";
+            setErrors(prev => ({ ...prev, [productId]: msg }));
+        }
+    };
+
+    const handleUpdateDiscount = async (productId, priceValue) => {
+        if (priceValue === undefined) return;
+
+        if (!window.confirm("Ви впевнені, що хочете змінити акційну ціну?")) {
+            return;
+        }
+
+        setErrors(prev => ({ ...prev, [productId]: null }));
+
+        try {
+            
+            await agent.patch(`/product/${productId}/discount`, { discountedPrice: priceValue ? parseFloat(priceValue) : null });
+            
+            setEditDiscountData(prev => {
+                const newData = { ...prev };
+                delete newData[productId];
+                return newData;
+            });
+
+            await fetchProducts();
+        } catch (ex) {
+            const msg = ex.response?.data?.errors?.DiscountedPrice?.[0] || ex.response?.data || "Помилка оновлення";
+            setErrors(prev => ({ ...prev, [productId]: msg }));
+        }
+    };
 
     const handleDeleteProduct = async (id) => {
         if (!window.confirm("Ви впевнені, що хочете видалити цей товар?")) return;
@@ -58,13 +103,12 @@ export default function ProductsAdminPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
-            {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <h1 className="text-3xl font-black text-slate-900">Управління товарами</h1>
                 <div className="flex items-center gap-3">
                     <Link 
                         to="/admin/products/create" 
-                        className="flex items-center gap-2 bg-blue-700 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-800 transition-all shadow-lg shadow-blue-100"
+                        className="flex items-center gap-2 bg-blue-700 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-800 transition-all"
                     >
                         <Plus size={20} /> Додати товар
                     </Link>
@@ -84,7 +128,6 @@ export default function ProductsAdminPage() {
                 </div>
             </div>
 
-            {/* List */}
             <div className="flex flex-col gap-4">
                 {loading ? (
                     <div className="p-20 text-center text-gray-400 font-bold animate-pulse">Завантаження...</div>
@@ -106,11 +149,6 @@ export default function ProductsAdminPage() {
                                             alt="" 
                                             className="w-full h-full object-contain"
                                         />
-                                        {product.isDeleted && (
-                                            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                                                <Trash2 size={16} className="text-red-500" />
-                                            </div>
-                                        )}
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center gap-2">
@@ -181,37 +219,96 @@ export default function ProductsAdminPage() {
 
                                         <div className="space-y-4">
                                             <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                                                <h4 className="font-bold text-gray-900 border-b pb-2">Керування товаром</h4>
+                                                <h4 className="font-bold text-gray-900 border-b pb-2">Керування</h4>
                                                 <div className="flex flex-col gap-2">
                                                     {product.isDeleted ? (
                                                         <button 
                                                             onClick={() => handleRestoreProduct(product.id)}
-                                                            className="w-full py-2.5 bg-green-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-green-700 transition-all shadow-md shadow-green-100"
+                                                            className="w-full py-2.5 bg-green-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-green-700 transition-all"
                                                         >
-                                                            <RotateCcw size={16} /> Відновити товар
+                                                            Відновити товар
                                                         </button>
                                                     ) : (
-                                                        <>
+                                                        <div className="space-y-5">
+                                                            <div className="space-y-2">
+                                                                <label className="text-xs font-bold text-gray-400 uppercase">Змінити кількість на складі</label>
+                                                                <div className="flex gap-2">
+                                                                    <input 
+                                                                        type="number"
+                                                                        min={0}
+                                                                        placeholder="Кількість на складі"
+                                                                        value={editStockData[product.id]?.stock ?? product.stock}
+                                                                        onChange={(e) => {
+                                                                            const val = e.target.value;
+                                                                            const safeVal = val === "" ? "" : Math.abs(parseInt(val)).toString();
+                                                                            setEditStockData({ ...editStockData, [product.id]: { ...editStockData[product.id], stock: safeVal } });
+                                                                        }}
+                                                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} // Блокує натискання клавіші мінус
+                                                                        className="flex-1 p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                                                    />
+                                                                    <button onClick={() => handleUpdateStock(product.id)} title='Зберегти' className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all">
+                                                                        <Save size={18} />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="space-y-2">
+                                                                <label className="text-[10px] font-black uppercase text-gray-400">Встановити акційну ціну</label>
+                                                                <div className="flex gap-2 items-center">
+                                                                    <input 
+                                                                        type="number"
+                                                                        min={0}
+                                                                        step="1"
+                                                                        placeholder={product.oldPrice ? "Стерти = прибрати" : "Ціна знижки"}
+                                                                        className="w-full min-w-0 p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                                                        value={editDiscountData[product.id]?.price ?? (product.oldPrice ? product.price : "")}
+                                                                        onChange={(e) => {
+                                                                            const val = e.target.value;
+                                                                            const safeVal = val === "" ? "" : Math.abs(parseFloat(val)).toString();
+                                                                            setEditDiscountData({ ...editDiscountData, [product.id]: { price: safeVal } });
+                                                                        }}
+                                                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+                                                                    />
+                                                                    <button 
+                                                                        onClick={() => handleUpdateDiscount(product.id, editDiscountData[product.id]?.price ?? (product.oldPrice ? product.price : ""))} 
+                                                                        className="flex-shrink-0 p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all shadow-sm"
+                                                                        title="Зберегти"
+                                                                    >
+                                                                        <Save size={18} />
+                                                                    </button>
+                                                                    <button 
+                                                                        onClick={() => handleUpdateDiscount(product.id, null)} 
+                                                                        className="flex-shrink-0 p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all shadow-sm"
+                                                                        title="Прибрати знижку"
+                                                                    >
+                                                                        <Trash2 size={18} />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
                                                             <Link 
                                                                 to={`/admin/products/edit/${product.id}`}
                                                                 className="w-full py-2.5 bg-slate-900 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition-all shadow-sm"
                                                             >
-                                                                <Edit size={16} /> Редагувати
+                                                                Редагувати
                                                             </Link>
                                                             {/* <Link 
                                                                 to={`/product/${product.id}`}
-                                                                target="_blank"
                                                                 className="w-full py-2.5 bg-white border border-gray-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all shadow-sm"
                                                             >
-                                                                <Eye size={16} /> Подивитись на сайті
+                                                                Подивитись на сайті
                                                             </Link> */}
                                                             <button 
                                                                 onClick={() => handleDeleteProduct(product.id)}
                                                                 className="w-full py-2.5 mt-2 bg-red-50 text-red-600 border border-red-100 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 transition-all"
                                                             >
-                                                                <Trash2 size={16} /> Видалити товар
+                                                                Видалити товар
                                                             </button>
-                                                        </>
+                                                            {errors[product.id] && (
+                                                                <div className="mt-2 p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 animate-in fade-in">
+                                                                    <span className="text-[10px] font-bold leading-tight">{errors[product.id]}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     )}
                                                 </div>
                                             </div>
