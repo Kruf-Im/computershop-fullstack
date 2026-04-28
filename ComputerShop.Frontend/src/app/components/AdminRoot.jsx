@@ -46,7 +46,7 @@ export default function AdminRoot() {
     return (
         <div className="flex min-h-screen bg-slate-50 text-slate-900">
             <div className="md:hidden fixed top-0 left-0 right-0 bg-slate-900 text-white p-4 flex justify-between items-center z-50">
-                <span className="font-bold tracking-tight text-blue-400">PCbit <span className="text-white">Admin</span></span>
+                <span className="font-bold tracking-tight text-blue-500">PCbitStore</span>
                 <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2">
                     {isMobileMenuOpen ? <X /> : <Menu />}
                 </button>

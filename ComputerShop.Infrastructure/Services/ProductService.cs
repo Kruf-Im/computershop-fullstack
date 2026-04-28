@@ -163,6 +163,12 @@ public class ProductService : IProductService
             .ToListAsync();
 
         var items = _mapper.Map<List<ProductDetailsDto>>(products);
+        
+        foreach (var item in items)
+        {
+            var originalProduct = products.First(p => p.Id == item.Id);
+            item.CategoryPath = await _categoryService.GetCategoryPathAsync(originalProduct.CategoryId);
+        }
 
         return new PagedResponseDto<ProductDetailsDto>
         { 
@@ -215,7 +221,7 @@ public class ProductService : IProductService
 
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
     {
-        var product = await _productRepository.GetDetailedByIdAsync(id);
+        var product = await _productRepository.GetByIdAsync(id);
         if (product == null || product.IsDeleted)
             throw new Exception("Товар не знайдено");
         var dto = _mapper.Map<ProductDetailsDto>(product);
@@ -225,17 +231,17 @@ public class ProductService : IProductService
 
     public async Task CreateProductAsync(ProductCreateDTO productCreateDTO)
     {
-        // 1. Створюємо список усіх зображень (включаючи головне)
+        // 1. Створюємо список усіх зображень (без дублікатів)
         var allImages = productCreateDTO.ImageUrls
             .Take(8)
             .Select(url => new ProductImage { ImageUrl = url, CreatedAt = DateTime.UtcNow })
             .ToList();
 
-        var mainImage = new ProductImage { ImageUrl = productCreateDTO.ImageUrls[0], CreatedAt = DateTime.UtcNow };
-        allImages.Add(mainImage);
+        // 2. Запам'ятовуємо ПЕРШЕ зображення зі списку, щоб потім зробити його головним
+        // (Ми впевнені, що воно є, бо DTO має [MinLength(1)])
+        var mainImage = allImages.First();
 
-        // 2. Створюємо продукт, АЛЕ не встановлюємо властивість MainImage (об'єкт)
-        // Замість цього ми просто додаємо всі картинки в колекцію
+        // 3. Формуємо продукт
         var product = new Product
         {
             Name = productCreateDTO.Name,
@@ -244,9 +250,9 @@ public class ProductService : IProductService
             Stock = productCreateDTO.Stock,
             CategoryId = productCreateDTO.CategoryId,
             CreatedAt = DateTime.UtcNow,
-        
-            Images = allImages, // Всі картинки прив'яжуться до ProductId автоматично
-        
+    
+            Images = allImages, // Віддаємо EF Core список картинок для збереження
+    
             ProductSpecifications = productCreateDTO.Specifications
                 .Select(spec => new ProductSpecification
                 {
@@ -255,10 +261,10 @@ public class ProductService : IProductService
                 }).ToList(),
         };
 
-        // 3. Зберігаємо продукт, щоб він і картинки отримали ID
+        // 4. Зберігаємо продукт (В цей момент EF Core запише і товар, і всі картинки в БД, і згенерує їм ID)
         await _productRepository.CreateAsync(product);
 
-        // 4. ТЕПЕР, коли у нас є ID картинки, встановлюємо її як головну
+        // 5. ТЕПЕР змінна mainImage вже має свій ID з бази. Прив'язуємо її до продукту.
         product.MainImageId = mainImage.Id; 
         await _productRepository.UpdateAsync(product);
     }

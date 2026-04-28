@@ -13,5 +13,6 @@ public interface ICategoryService
     Task<List<CategorySimpleDTO>> GetMainCategoriesAsync();
     Task<List<CategorySimpleDTO>> GetSubCategoriesAsync(int id);
     Task<List<FilterGroupResponseDTO>> GetCategoryFiltersAsync(int id);
+    Task<List<SpecificationResponseDto>> GetSpecificationsAsync(int id);
     Task<List<int>> GetCategoryAndChildrenIdsAsync(int categoryId);
 }

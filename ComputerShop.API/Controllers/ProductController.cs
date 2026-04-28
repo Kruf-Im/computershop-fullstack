@@ -47,6 +47,7 @@ public class ProductController : ControllerBase
     }
 
     [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<PagedResponseDto<ProductDetailsDto>>> GetAdmin([FromQuery] AdminFilterDto filter)
     {
         try

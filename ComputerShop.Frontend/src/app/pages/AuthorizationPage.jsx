@@ -102,10 +102,9 @@ function AuthorizationPage() {
 
                 <div className="bg-white p-10 md:p-16 rounded-2xl border border-gray-200 shadow-sm max-w-3xl mx-auto mt-10">
                     <form onSubmit={handleSubmit} autoComplete='off' className="flex flex-col gap-6 items-center">
-
-                        <div style={{ opacity: 0, position: 'absolute', top: 0, left: 0, height: 0, width: 0, zIndex: -1 }}>
-                            <input type="text" name="email_prevent_autofill" tabIndex="-1" />
-                            <input type="password" name="password" tabIndex="-1" />
+                        <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+                            <input type="text" name="fake_email" />
+                            <input type="password" name="fake_password" />
                         </div>
                         <div className={`grid gap-6 w-full ${isLogin ? 'max-w-md' : 'md:grid-cols-2'}`}>
                             {!isLogin && (

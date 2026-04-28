@@ -158,10 +158,17 @@ export default function ProductsAdminPage() {
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${product.isInStock ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                                            <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${product.isInStock ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                                                 {product.isInStock ? 'В наявності' : 'Немає в наявності'}
                                             </span>
-                                            <span className="text-[10px] text-gray-400 font-bold uppercase">{product.categoryName}</span>
+                                            <span className="text-xs text-gray-400 font-bold uppercase">{product.categoryPath[product.categoryPath.length - 1].name}</span>
+                                            {product.createdAt && (
+                                                <div>
+                                                    <span className="text-xs text-gray-400 font-bold uppercase" title="Дата створення">
+                                                        Створено: {new Date(product.createdAt).toLocaleDateString('uk-UA')}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -175,7 +182,7 @@ export default function ProductsAdminPage() {
 
                                 <div className="flex items-center gap-8">
                                     <div className="text-right flex flex-col items-end justify-center min-w-[100px]">
-                                        <div className="text-[10px] text-gray-400 uppercase font-bold">Ціна</div>
+                                        <div className="text-xs text-gray-400 uppercase font-bold tracking-tight">Ціна</div>
                                         <div className="flex flex-col leading-tight">
                                             {product.oldPrice && (
                                                 <div className="flex items-center gap-1.5 justify-end">
@@ -212,7 +219,7 @@ export default function ProductsAdminPage() {
                                                                 <span className="text-xs font-bold text-slate-800">{spec.value}</span>
                                                             </div>
                                                         ))
-                                                    ) : <p className="text-xs text-slate-400 italic">Характеристики не вказані</p>}
+                                                    ) : <p className="text-xs text-slate-600 leading-relaxed">Характеристики відсутні</p>}
                                                 </div>
                                             </div>
                                         </div>
@@ -243,8 +250,8 @@ export default function ProductsAdminPage() {
                                                                             const safeVal = val === "" ? "" : Math.abs(parseInt(val)).toString();
                                                                             setEditStockData({ ...editStockData, [product.id]: { ...editStockData[product.id], stock: safeVal } });
                                                                         }}
-                                                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} // Блокує натискання клавіші мінус
-                                                                        className="flex-1 p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+                                                                        className={`w-full p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500`}
                                                                     />
                                                                     <button onClick={() => handleUpdateStock(product.id)} title='Зберегти' className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all">
                                                                         <Save size={18} />
@@ -253,14 +260,14 @@ export default function ProductsAdminPage() {
                                                             </div>
 
                                                             <div className="space-y-2">
-                                                                <label className="text-[10px] font-black uppercase text-gray-400">Встановити акційну ціну</label>
+                                                                <label className="text-xs font-bold text-gray-400 uppercase">Встановити знижку</label>
                                                                 <div className="flex gap-2 items-center">
                                                                     <input 
                                                                         type="number"
                                                                         min={0}
                                                                         step="1"
-                                                                        placeholder={product.oldPrice ? "Стерти = прибрати" : "Ціна знижки"}
-                                                                        className="w-full min-w-0 p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                                                        placeholder="Ціна зі знижкою"
+                                                                        className={`w-full p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500`}
                                                                         value={editDiscountData[product.id]?.price ?? (product.oldPrice ? product.price : "")}
                                                                         onChange={(e) => {
                                                                             const val = e.target.value;
@@ -291,12 +298,6 @@ export default function ProductsAdminPage() {
                                                             >
                                                                 Редагувати
                                                             </Link>
-                                                            {/* <Link 
-                                                                to={`/product/${product.id}`}
-                                                                className="w-full py-2.5 bg-white border border-gray-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all shadow-sm"
-                                                            >
-                                                                Подивитись на сайті
-                                                            </Link> */}
                                                             <button 
                                                                 onClick={() => handleDeleteProduct(product.id)}
                                                                 className="w-full py-2.5 mt-2 bg-red-50 text-red-600 border border-red-100 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 transition-all"

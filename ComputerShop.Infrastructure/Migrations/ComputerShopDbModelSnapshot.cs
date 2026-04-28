@@ -15,7 +15,7 @@ namespace ComputerShop.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.13");
+            modelBuilder.HasAnnotation("ProductVersion", "9.0.15");
 
             modelBuilder.Entity("ComputerShop.Core.Models.Cart", b =>
                 {
@@ -722,7 +722,7 @@ namespace ComputerShop.Infrastructure.Migrations
             modelBuilder.Entity("ComputerShop.Core.Models.SpecificationKey", b =>
                 {
                     b.HasOne("ComputerShop.Core.Models.Category", "Category")
-                        .WithMany()
+                        .WithMany("SpecificationKeys")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -757,6 +757,8 @@ namespace ComputerShop.Infrastructure.Migrations
             modelBuilder.Entity("ComputerShop.Core.Models.Category", b =>
                 {
                     b.Navigation("Products");
+
+                    b.Navigation("SpecificationKeys");
 
                     b.Navigation("SubCategories");
                 });

@@ -19,9 +19,11 @@ public class ProductProfile : Profile
 
         CreateMap<Product, ProductDetailsDto>()
             .IncludeBase<Product, ProductResponseDTO>()
+            .ForMember(dest => dest.CategoryPath, opt => opt.Ignore())
             .ForMember(dest => dest.Stock, opt => opt.MapFrom(src => src.Stock))
             .ForMember(dest => dest.ImageURLs, opt => opt.MapFrom(src => 
                 src.Images.Select(i => i.ImageUrl).Take(8).ToList()))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
             .ForMember(dest => dest.ProductSpecifications, opt => opt.MapFrom(src => src.ProductSpecifications));
 
         CreateMap<ProductSpecification, ProductSpecificationDto>()

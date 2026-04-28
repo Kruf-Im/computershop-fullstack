@@ -35,7 +35,19 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet("{id}/specifications")]
-    public async Task<ActionResult<List<FilterGroupResponseDTO>>> GetSpecifications(int id)
+    public async Task<ActionResult<List<SpecificationResponseDto>>> GetSpecifications(int id)
+    {
+        try
+        {
+            return Ok(await _categoryService.GetSpecificationsAsync(id));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+    [HttpGet("{id}/specifications/values")]
+    public async Task<ActionResult<List<FilterGroupResponseDTO>>> GetSpecificationsValues(int id)
     {
         return Ok(await _categoryService.GetCategoryFiltersAsync(id));
     }
