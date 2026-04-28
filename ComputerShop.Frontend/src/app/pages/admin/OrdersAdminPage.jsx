@@ -264,7 +264,7 @@ export default function OrdersAdminPage() {
                         </div>
                     ))
                 ) : (
-                    <div className="p-20 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-dashed border-gray-300">
+                    <div className="p-20 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-gray-300">
                         <p className="text-gray-400 font-bold">Замовлень не знайдено</p>
                     </div>
                 )}
