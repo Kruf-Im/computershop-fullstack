@@ -227,7 +227,7 @@ export default function ProductCreateAdminPage() {
                                     <button 
                                         type="button"
                                         onClick={() => removeImage(index)}
-                                        className="p-3 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                                     >
                                         <Trash2 size={20} />
                                     </button>

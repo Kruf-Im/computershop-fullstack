@@ -6,12 +6,15 @@ import agent from "../../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { formatPrice } from '../../utils/formatting';
 import { CreditCard, Truck, User } from "lucide-react";
+import { PhoneInput } from "../components/ui/PhoneInput";
+
 
 function CheckoutPage() {
     const navigate = useNavigate();
     const { user } = useAuth();
     const [cart, setCart] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [errors, setErrors] = useState({});
 
     const settlementTypes = {
         "місто": "м.",
@@ -20,6 +23,7 @@ function CheckoutPage() {
         "селище": "сел.",
         "станиця": "ст."
     };
+    
     const [formData, setFormData] = useState({
         name: "",
         surname: "",
@@ -59,8 +63,18 @@ function CheckoutPage() {
         fetchData();
     }, []);
 
+    const handleInputChange = (field, value) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+        
+        const capitalizedField = field.charAt(0).toUpperCase() + field.slice(1);
+        if (errors[field] || errors[capitalizedField]) {
+            setErrors(prev => ({ ...prev, [field]: null, [capitalizedField]: null }));
+        }
+    };
+
     const loadCities = async (inputValue) => {
-        if (inputValue.length < 2) return [];
+        if (inputValue.length < 2) 
+            return [];
         
         try {
             const res = await agent.get(`/NovaPoshta/cities?search=${inputValue}`);
@@ -106,29 +120,41 @@ function CheckoutPage() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setErrors({}); 
+        
         const dataToSend = {
             ...formData,
             patronymic: formData.patronymic?.trim() || null 
         };
+        
         try {
             await agent.post("/order", dataToSend);
             localStorage.setItem("cartCount", "0");
             window.dispatchEvent(new Event("storage_updated"));
             navigate("/");
         } catch (ex) {
-            alert(ex.response?.data || "Помилка при створенні замовлення");
+            const errorData = ex.response?.data;
+            if (errorData?.errors) {
+                setErrors(errorData.errors);
+            } else {
+                alert(errorData || "Помилка при створенні замовлення");
+            }
         } finally {
             setLoading(false);
         }
     };
 
-    const customSelectStyles = {
-        control: (base) => ({
+    const getSelectStyles = (hasError) => ({
+        control: (base, state) => ({
             ...base,
             padding: '2px',
             borderRadius: '0.75rem',
-            borderColor: '#e2e8f0',
+            borderColor: hasError ? '#f87171' : (state.isFocused ? '#3b82f6' : '#e2e8f0'),
             backgroundColor: 'white',
+            boxShadow: hasError && state.isFocused ? '0 0 0 2px rgba(239, 68, 68, 0.2)' : (state.isFocused ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : 'none'),
+            '&:hover': {
+                borderColor: hasError ? '#f87171' : '#cbd5e1'
+            }
         }),
         menu: (base) => ({
             ...base,
@@ -148,6 +174,12 @@ function CheckoutPage() {
             ...base,
             color: '#0f172a',
         })
+    });
+
+    const getErrorText = (fieldName) => {
+        const capitalized = fieldName.charAt(0).toUpperCase() + fieldName.slice(1);
+        const errArray = errors[fieldName] || errors[capitalized];
+        return errArray ? errArray[0] : null;
     };
 
     if (!cart) return null;
@@ -162,33 +194,47 @@ function CheckoutPage() {
                             <h2 className="text-2xl font-bold">Отримувач</h2>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <input 
-                                className="p-3 border rounded-xl" 
-                                placeholder="Прізвище" 
-                                value={formData.surname}
-                                onChange={e => setFormData({...formData, surname: e.target.value})}
-                                required 
-                            />
-                            <input 
-                                className="p-3 border rounded-xl" 
-                                placeholder="Ім'я" 
-                                value={formData.name}
-                                onChange={e => setFormData({...formData, name: e.target.value})}
-                                required 
-                            />
-                            <input 
-                                className="p-3 border rounded-xl" 
-                                placeholder="По-батькові" 
-                                value={formData.patronymic}
-                                onChange={e => setFormData({...formData, patronymic: e.target.value})}
-                            />
-                            <input 
-                                className="p-3 border rounded-xl" 
-                                placeholder="Телефон (380...)" 
-                                value={formData.phone}
-                                onChange={e => setFormData({...formData, phone: e.target.value})}
-                                required 
-                            />
+                            <div className="flex flex-col">
+                                <input 
+                                    className={`p-3 border rounded-xl outline-none transition-colors ${getErrorText('surname') ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`} 
+                                    placeholder="Прізвище" 
+                                    value={formData.surname}
+                                    onChange={e => handleInputChange('surname', e.target.value)}
+                                    required 
+                                />
+                                {getErrorText('surname') && <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">{getErrorText('surname')}</p>}
+                            </div>
+
+                            <div className="flex flex-col">
+                                <input 
+                                    className={`p-3 border rounded-xl outline-none transition-colors ${getErrorText('name') ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`} 
+                                    placeholder="Ім'я" 
+                                    value={formData.name}
+                                    onChange={e => handleInputChange('name', e.target.value)}
+                                    required 
+                                />
+                                {getErrorText('name') && <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">{getErrorText('name')}</p>}
+                            </div>
+
+                            <div className="flex flex-col">
+                                <input 
+                                    className={`p-3 border rounded-xl outline-none transition-colors ${getErrorText('patronymic') ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`} 
+                                    placeholder="По-батькові" 
+                                    value={formData.patronymic}
+                                    onChange={e => handleInputChange('patronymic', e.target.value)}
+                                />
+                                {getErrorText('patronymic') && <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">{getErrorText('patronymic')}</p>}
+                            </div>
+
+                            <div className="flex flex-col justify-start">
+                                <PhoneInput 
+                                    name="phone"
+                                    value={formData.phone}
+                                    onChange={e => handleInputChange('phone', e.target.value)}
+                                    error={getErrorText('phone')}
+                                    required 
+                                />
+                            </div>
                         </div>
                     </section>
 
@@ -200,48 +246,40 @@ function CheckoutPage() {
                         
                         <div className="flex flex-col gap-6">
                             <div>
-                                <label className="block text-sm font-medium text-gray-500 mb-2">Місто *</label>
+                                <label className="block text-sm font-medium text-gray-500 mb-2">Місто</label>
                                 <AsyncSelect
                                     autoComplete="one-time-code"
-                                    //cacheOptions
                                     loadOptions={loadCities}
                                     defaultOptions
                                     placeholder="Оберіть місто..."
                                     loadingMessage={() => "Пошук..."}
                                     noOptionsMessage={() => "Місто не знайдено"}
-                                    onChange={(opt) => setFormData({ ...formData, cityRef: opt?.value || "", cityName: opt?.label || "" })}
-                                    
-                                    classNames={{
-                                        control: () => "border border-gray-200 rounded-xl p-1",
-                                        input: () => "text-slate-900",
-                                        singleValue: () => "text-slate-900 font-medium",
-                                        menu: () => "bg-white border border-gray-100 shadow-xl rounded-xl mt-2 overflow-hidden z-50",
-                                        option: ({ isFocused, isSelected }) => 
-                                            `px-4 py-2 cursor-pointer transition-colors ${
-                                                isSelected ? "bg-blue-600 text-white" : 
-                                                isFocused ? "bg-blue-50 text-blue-700" : 
-                                                "bg-white text-slate-700"
-                                            }`,
-                                        noOptionsMessage: () => "text-gray-400 py-2",
-                                        loadingMessage: () => "text-blue-500 py-2",
+                                    styles={getSelectStyles(!!getErrorText('cityRef') || !!getErrorText('cityName'))}
+                                    onChange={(opt) => {
+                                        handleInputChange('cityRef', opt?.value || "");
+                                        handleInputChange('cityName', opt?.label || "");
                                     }}
-                                    unstyled
                                 />
+                                {(getErrorText('cityRef') || getErrorText('cityName')) && (
+                                    <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">
+                                        {getErrorText('cityRef') || getErrorText('cityName')}
+                                    </p>
+                                )}
                             </div>
 
                             {formData.cityRef && (
                                 <div className="grid grid-cols-2 gap-4 animate-in fade-in duration-300">
                                     <button 
                                         type="button"
-                                        onClick={() => setFormData({...formData, deliveryMethod: 0})}
-                                        className={`p-4 border-2 rounded-xl transition-all ${formData.deliveryMethod === 0 ? "border-blue-600 bg-blue-50" : "border-gray-100"}`}
+                                        onClick={() => handleInputChange('deliveryMethod', 0)}
+                                        className={`p-4 border-2 rounded-xl cursor-pointer transition-all ${formData.deliveryMethod === 0 ? "border-blue-600 bg-blue-50" : "border-gray-100"}`}
                                     >
                                         Відділення / Поштомат
                                     </button>
                                     <button 
                                         type="button"
-                                        onClick={() => setFormData({...formData, deliveryMethod: 1})}
-                                        className={`p-4 border-2 rounded-xl transition-all ${formData.deliveryMethod === 1 ? "border-blue-600 bg-blue-50" : "border-gray-100"}`}
+                                        onClick={() => handleInputChange('deliveryMethod', 1)}
+                                        className={`p-4 border-2 rounded-xl cursor-pointer transition-all ${formData.deliveryMethod === 1 ? "border-blue-600 bg-blue-50" : "border-gray-100"}`}
                                     >
                                         Кур'єр Нова Пошта
                                     </button>
@@ -252,12 +290,16 @@ function CheckoutPage() {
                                 <div className="animate-in slide-in-from-top-2 duration-300">
                                     <label className="block text-sm font-medium text-gray-500 mb-2">Оберіть відділення *</label>
                                     <Select 
-                                        styles={customSelectStyles}
+                                        styles={getSelectStyles(!!getErrorText('warehouseRef'))}
                                         options={warehouses} 
                                         placeholder="Почніть вводити номер або адресу..."
                                         noOptionsMessage={() => "Відділень не знайдено"}
-                                        onChange={(opt) => setFormData({...formData, warehouseRef: opt?.value || "", warehouseName: opt?.label || ""})}
+                                        onChange={(opt) => {
+                                            handleInputChange('warehouseRef', opt?.value || "");
+                                            handleInputChange('warehouseName', opt?.label || "");
+                                        }}
                                     />
+                                    {getErrorText('warehouseRef') && <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">{getErrorText('warehouseRef')}</p>}
                                 </div>
                             )}
 
@@ -266,22 +308,30 @@ function CheckoutPage() {
                                     <div className="md:col-span-2">
                                         <label className="block text-sm font-medium text-gray-500 mb-2">Вулиця *</label>
                                         <AsyncSelect
-                                            // cacheOptions
                                             loadOptions={loadStreets}
-                                            styles={customSelectStyles}
+                                            styles={getSelectStyles(!!getErrorText('streetRef') || !!getErrorText('streetName'))}
                                             placeholder="Почніть вводити назву..."
                                             noOptionsMessage={() => "Вулицю не знайдено"}
-                                            onChange={(opt) => setFormData({...formData, streetRef: opt?.value || "", streetName: opt?.label || ""})}
+                                            onChange={(opt) => {
+                                                handleInputChange('streetRef', opt?.value || "");
+                                                handleInputChange('streetName', opt?.label || "");
+                                            }}
                                         />
+                                        {(getErrorText('streetRef') || getErrorText('streetName')) && (
+                                            <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">
+                                                {getErrorText('streetRef') || getErrorText('streetName')}
+                                            </p>
+                                        )}
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-500 mb-2">Буд./Кв. *</label>
                                         <input 
-                                            className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" 
+                                            className={`w-full p-3 border rounded-xl outline-none transition-colors ${getErrorText('house') ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`} 
                                             placeholder="12/45" 
                                             value={formData.house}
-                                            onChange={e => setFormData({...formData, house: e.target.value})}
+                                            onChange={e => handleInputChange('house', e.target.value)}
                                         />
+                                        {getErrorText('house') && <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">{getErrorText('house')}</p>}
                                     </div>
                                 </div>
                             )}
@@ -299,19 +349,10 @@ function CheckoutPage() {
                                     type="radio" 
                                     name="payment" 
                                     checked={formData.paymentMethod === 0} 
-                                    onChange={() => setFormData({...formData, paymentMethod: 0})}
+                                    onChange={() => handleInputChange('paymentMethod', 0)}
                                 />
                                 <span>Оплата під час отримання товару</span>
                             </label>
-                            {/* <label className="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:bg-gray-50">
-                                <input 
-                                    type="radio" 
-                                    name="payment" 
-                                    checked={formData.paymentMethod === 1} 
-                                    onChange={() => setFormData({...formData, paymentMethod: 1})}
-                                />
-                                <span>Онлайн-оплата (Liqpay)</span>
-                            </label> */}
                         </div>
                     </section>
                 </div>
@@ -336,8 +377,8 @@ function CheckoutPage() {
 
                         <button 
                             type="submit"
-                            disabled={loading || !formData.cityRef || (formData.deliveryMethod === 0 && !formData.warehouseRef) || (formData.deliveryMethod === 1 && (!formData.streetName || !formData.house))} // Блокування кнопки, якщо не заповнені обов'язкові поля
-                            className="w-full py-4 bg-green-500 text-white rounded-xl font-bold text-lg hover:bg-green-600 transition-all  disabled:bg-gray-300"
+                            disabled={loading || !formData.cityRef || (formData.deliveryMethod === 0 && !formData.warehouseRef) || (formData.deliveryMethod === 1 && (!formData.streetName || !formData.house))} 
+                            className="w-full py-4 bg-green-500 text-white rounded-xl font-bold text-lg hover:bg-green-600 transition-all disabled:bg-gray-300"
                         >
                             {loading ? "Обробка..." : "Підтвердити замовлення"}
                         </button>

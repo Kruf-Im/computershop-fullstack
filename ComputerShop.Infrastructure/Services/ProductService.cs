@@ -1,6 +1,8 @@
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.DTOs.Search;
+using ComputerShop.Core.Enums;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -48,9 +50,15 @@ public class ProductService : IProductService
             var categoryIds = await _categoryService.GetCategoryAndChildrenIdsAsync(filter.CategoryId.Value);
             filterOptionsQuery = filterOptionsQuery.Where(p => categoryIds.Contains(p.CategoryId));
         }
+        
         if (!string.IsNullOrEmpty(filter.Search))
-            filterOptionsQuery = filterOptionsQuery.Where(p => EF.Functions.Like(p.Name, $"%{filter.Search}%") 
-                                  || EF.Functions.Like(p.Description, $"%{filter.Search}%"));
+        {
+            var searchTerm = filter.Search.Trim();
+
+            filterOptionsQuery = filterOptionsQuery.Where(p => 
+                EF.Functions.Like(p.Name, $"%{searchTerm}%") || 
+                (p.Description != null && EF.Functions.Like(p.Description, $"%{searchTerm}%")));
+        }
 
         var rawFilterData = await filterOptionsQuery
             .Select(p => new { 
@@ -101,7 +109,9 @@ public class ProductService : IProductService
                 .ThenByDescending(p => p.Reviews.Where(r => r.IsApproved)
                     .Average(r => (double?)r.Rating) ?? 0)
                 .ThenByDescending(p=> p.Reviews.Count),
-            "top_sales" => orderedQuery.ThenByDescending(p => p.OrderProducts.Sum(oi => oi.Quantity)),
+            "top_sales" => orderedQuery.ThenByDescending(p => p.OrderProducts
+                .Where(oi=> oi.Order.Status == OrderStatus.Completed)
+                .Sum(oi => oi.Quantity)),
             "trending" => orderedQuery.ThenByDescending(p => p.CartItems.Count),
             "newest" => orderedQuery.ThenByDescending(p => p.Id),
             _ => orderedQuery.ThenBy(p => p.Price)
@@ -129,7 +139,21 @@ public class ProductService : IProductService
             FilterOptions = filterOptions
         };
     }
-    
+
+    public async Task<ProductUpdateResponseDto> GetProductAdminAsync(int id)
+    {
+        var productDto = await _productRepository.GetQueryable()
+            .IgnoreQueryFilters()
+            .Where(p => p.Id == id)
+            .ProjectTo<ProductUpdateResponseDto>(_mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync();
+
+        if (productDto == null)
+            throw new Exception("Товар не знайдено");
+
+        return productDto;
+    }
+
     public async Task<PagedResponseDto<ProductDetailsDto>> GetProductsAdminAsync(AdminFilterDto filter)
     {
         var query = _productRepository.GetQueryable()
@@ -221,7 +245,12 @@ public class ProductService : IProductService
 
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
     {
-        var product = await _productRepository.GetByIdAsync(id);
+        var product = _productRepository.GetQueryable()
+            .Include(p => p.Images)
+            .Include(p => p.ProductSpecifications)
+            .ThenInclude(sp => sp.SpecificationKey)
+            .Include(p=>p.Reviews)
+            .FirstOrDefault(p => p.Id == id);
         if (product == null || product.IsDeleted)
             throw new Exception("Товар не знайдено");
         var dto = _mapper.Map<ProductDetailsDto>(product);
@@ -229,31 +258,27 @@ public class ProductService : IProductService
         return dto;
     }
 
-    public async Task CreateProductAsync(ProductCreateDTO productCreateDTO)
+    public async Task CreateProductAsync(ProductCreateDTO dto)
     {
-        // 1. Створюємо список усіх зображень (без дублікатів)
-        var allImages = productCreateDTO.ImageUrls
+        var allImages = dto.ImageUrls
             .Take(8)
             .Select(url => new ProductImage { ImageUrl = url, CreatedAt = DateTime.UtcNow })
             .ToList();
 
-        // 2. Запам'ятовуємо ПЕРШЕ зображення зі списку, щоб потім зробити його головним
-        // (Ми впевнені, що воно є, бо DTO має [MinLength(1)])
         var mainImage = allImages.First();
 
-        // 3. Формуємо продукт
         var product = new Product
         {
-            Name = productCreateDTO.Name,
-            Description = productCreateDTO.Description,
-            Price = productCreateDTO.Price,
-            Stock = productCreateDTO.Stock,
-            CategoryId = productCreateDTO.CategoryId,
+            Name = dto.Name,
+            Description = dto.Description,
+            Price = dto.Price,
+            Stock = dto.Stock,
+            CategoryId = dto.CategoryId,
             CreatedAt = DateTime.UtcNow,
     
-            Images = allImages, // Віддаємо EF Core список картинок для збереження
+            Images = allImages,
     
-            ProductSpecifications = productCreateDTO.Specifications
+            ProductSpecifications = dto.Specifications
                 .Select(spec => new ProductSpecification
                 {
                     SpecificationKeyId = spec.SpecificationKeyId,
@@ -261,17 +286,92 @@ public class ProductService : IProductService
                 }).ToList(),
         };
 
-        // 4. Зберігаємо продукт (В цей момент EF Core запише і товар, і всі картинки в БД, і згенерує їм ID)
         await _productRepository.CreateAsync(product);
 
-        // 5. ТЕПЕР змінна mainImage вже має свій ID з бази. Прив'язуємо її до продукту.
         product.MainImageId = mainImage.Id; 
         await _productRepository.UpdateAsync(product);
     }
 
-    public Task UpdateProductAsync()
+    public async Task UpdateProductAsync(int id, ProductUpdateDto dto)
     {
-        throw new NotImplementedException();
+        var product = _productRepository.GetQueryable()
+            .Include(p => p.Images)
+            .Include(p => p.ProductSpecifications)
+            .ThenInclude(sp => sp.SpecificationKey)
+            .FirstOrDefault(p => p.Id == id);
+
+        if (product == null || product.IsDeleted)
+            throw new Exception("Товар не знайдено");
+        
+        if(!string.IsNullOrEmpty(dto.Name))
+            product.Name = dto.Name;
+        
+        product.Description = dto.Description;
+
+        if (dto.Price.HasValue)
+        {
+            if (product.OldPrice.HasValue)
+            {
+                product.OldPrice = dto.Price.Value;
+                if (product.OldPrice <= product.Price)
+                {
+                    product.Price = product.OldPrice.Value;
+                    product.OldPrice = null;
+                }
+            }
+            else
+            {
+                product.Price = dto.Price.Value;
+            }
+        }
+        if (dto.Stock.HasValue)
+            product.Stock = dto.Stock.Value;
+        bool categoryChanged = dto.CategoryId.HasValue && dto.CategoryId.Value != product.CategoryId;
+        if (categoryChanged)
+            product.CategoryId = dto.CategoryId.Value;
+
+        if (dto.ProductSpecifications != null)
+        {
+            product.ProductSpecifications.Clear();
+            var specifications = dto.ProductSpecifications.Select(s => new ProductSpecification
+            {
+                SpecificationKeyId = s.SpecificationKeyId, 
+                Value = s.Value
+            }).ToList();
+            product.ProductSpecifications = specifications;
+        }
+        else if (categoryChanged)
+        {
+            product.ProductSpecifications.Clear();
+        }
+
+        if (dto.ImageURLs != null && dto.ImageURLs.Any())
+        {
+            var currentUrls = product.Images
+                .OrderBy(i => i.Id)
+                .Select(i => i.ImageUrl)
+                .ToList();
+            bool imagesChanged = !currentUrls.SequenceEqual(dto.ImageURLs);
+
+            if (imagesChanged)
+            {
+                product.MainImageId = null;
+                product.Images.Clear();
+            
+                var newImages = dto.ImageURLs
+                    .Take(8)
+                    .Select(url => new ProductImage 
+                    { 
+                        ImageUrl = url, 
+                        CreatedAt = DateTime.UtcNow 
+                    }).ToList();
+            
+                product.Images.AddRange(newImages);
+                await _productRepository.UpdateAsync(product);
+                product.MainImageId = product.Images.First().Id;
+            }
+        }
+        await _productRepository.UpdateAsync(product);
     }
 
     public async Task SoftDeleteProductAsync(int id)
@@ -295,6 +395,10 @@ public class ProductService : IProductService
     public async Task<List<ProductResponseDTO>> GetProductsByIdsAsync(List<int> ids)
     {
         var products = await _productRepository.GetQueryable()
+            .Include(p => p.Images)
+            .Include(p => p.ProductSpecifications)
+            .ThenInclude(sp => sp.SpecificationKey)
+            .Include(p=>p.Reviews)
             .Where(p => ids.Contains(p.Id) && !p.IsDeleted)
             .ToListAsync();
         var items = _mapper.Map<List<ProductResponseDTO>>(products);

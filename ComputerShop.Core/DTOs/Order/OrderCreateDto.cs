@@ -29,6 +29,6 @@ public class OrderCreateDto
     [StringLength(50, MinimumLength = 2, ErrorMessage = "По-батькові отримувача має бути від 2 до 50 символів")]
     public string? Patronymic { get; set; }
     [Required(ErrorMessage = "Телефон є обов'язковим")]
-    [RegularExpression(@"^380\d{9}$", ErrorMessage = "Телефон має 12 цифр")]
+    [RegularExpression(@"^380\d{9}$", ErrorMessage = "Телефон повинен мати 12 цифр")]
     public string Phone { get; set; }
 }

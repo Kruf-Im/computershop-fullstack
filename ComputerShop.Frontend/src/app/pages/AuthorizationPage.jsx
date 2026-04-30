@@ -18,9 +18,9 @@ function AuthorizationPage() {
         name: '',
         surname: '',
         patronymic: '',
-        poshta: '',
+        email: '',
         phoneNumber: '',
-        pword: '',
+        password: '',
         passwordConfirm: ''
     });
 
@@ -51,12 +51,12 @@ function AuthorizationPage() {
         try {
             if (isLogin) {
                 const response = await agent.post("/auth/login", {
-                    email: formData.poshta,
-                    password: formData.pword
+                    email: formData.email,
+                    password: formData.password
                 });
                 login(response.data);
             } else {
-                if (formData.pword !== formData.passwordConfirm) {
+                if (formData.password !== formData.passwordConfirm) {
                     setFieldErrors({ passwordConfirm: "Паролі не збігаються!" });
                     return;
                 }
@@ -115,8 +115,8 @@ function AuthorizationPage() {
                                     <PhoneInput label="Телефон" name="phoneNumber" value={formData.phoneNumber} onChange={handleFormChange} error={fieldErrors.phoneNumber} required />
                                 </>
                             )}
-                            <AuthInput label="Електронна пошта" name="poshta" placeholder="Введіть електронну пошту" onChange={handleFormChange} type="email" error={fieldErrors.email} required />
-                            <AuthInput label="Пароль" name="pword" placeholder="Введіть пароль" autoComplete='new-password' onChange={handleFormChange} type="password" error={fieldErrors.password} required />
+                            <AuthInput label="Електронна пошта" name="email" placeholder="Введіть електронну пошту" onChange={handleFormChange} type="email" error={fieldErrors.email} required />
+                            <AuthInput label="Пароль" name="password" placeholder="Введіть пароль" autoComplete='new-password' onChange={handleFormChange} type="password" error={fieldErrors.password} required />
                             {!isLogin && (
                                 <AuthInput label="Підтвердження паролю" name="passwordConfirm" autoComplete='one-time-code' placeholder="Підтвердіть пароль" onChange={handleFormChange} type="password" error={fieldErrors.passwordConfirm} required />
                             )}

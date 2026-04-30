@@ -28,10 +28,12 @@ export const PhoneInput = ({ label, value, onChange, error, required, name, ...p
     };
 
     return (
-        <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-sm font-medium text-slate-700">
-                {label} {required && <span className="text-red-500">*</span>}
-            </label>
+        <div className="flex flex-col w-full">
+            {label && (
+                <label className="text-sm font-medium text-slate-700 mb-1.5">
+                    {label} {required && <span className="text-red-500">*</span>}
+                </label>
+            )}
 
             <div className="relative">
                 <input
@@ -40,19 +42,19 @@ export const PhoneInput = ({ label, value, onChange, error, required, name, ...p
                     value={formatDisplay(value)}
                     onChange={handleChange}
                     placeholder="+38(0__)___-__-__"
-                    className={`w-full px-4 py-2.5 border rounded-xl outline-none transition-all 
+                    className={`w-full p-3 border rounded-xl outline-none transition-colors 
                         ${error 
-                            ? "border-red-500 bg-red-50 focus:border-red-600" 
-                            : "border-gray-300 focus:border-blue-500 shadow-sm"
+                            ? "border-red-400  focus:border-red-500 focus:ring-2 focus:ring-red-500/20" 
+                            : "border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                         }`}
                     {...props}
                 />
             </div>
 
             {error && (
-                <span className="text-xs text-red-500 font-medium ml-1 animate-in fade-in slide-in-from-top-1">
+                <p className="text-red-500 text-xs font-bold mt-1.5 ml-1 animate-in fade-in slide-in-from-top-1">
                     {error}
-                </span>
+                </p>
             )}
         </div>
     );

@@ -35,5 +35,14 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.ProductSpecifications, opt => opt.MapFrom(src => src.Specifications));
 
         CreateMap<SpecificationValueDTO, ProductSpecification>();
+        
+        CreateMap<ProductSpecification, SpecificationValueDTO>();
+
+        CreateMap<Product, ProductUpdateResponseDto>()
+            .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.OldPrice ?? src.Price))
+            .ForMember(dest => dest.ImageUrls, opt => opt.MapFrom(src => 
+                src.Images.Select(i => i.ImageUrl).ToList()))
+            .ForMember(dest => dest.Specifications, opt => opt.MapFrom(src => 
+                src.ProductSpecifications));
     }
 }

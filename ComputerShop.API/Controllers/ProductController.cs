@@ -45,6 +45,21 @@ public class ProductController : ControllerBase
         var products = await _productService.GetFilteredProductsAsync(filter);
         return Ok(products);
     }
+    
+    [HttpGet("admin/{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ProductUpdateResponseDto>> GetAdminById(int id)
+    {
+        try
+        {
+            var product = await _productService.GetProductAdminAsync(id);
+            return Ok(product);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 
     [HttpGet("admin")]
     [Authorize(Roles = "Admin")]
@@ -94,8 +109,15 @@ public class ProductController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
     {
-        
-        return NoContent();
+        try
+        {
+            await _productService.UpdateProductAsync(id, dto);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpPatch("{id}/stock")]
