@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import agent from '../../../api/axios';
 import { formatPrice, formatPhoneNumber, statusFormats, paymentFormats, deliveryFormats, formatTTN } from '../../../utils/formatting';
-import { ChevronRight, Undo2 } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Undo2 } from 'lucide-react';
 
 export default function OrdersAdminPage() {
     const [ordersData, setOrdersData] = useState({ items: [], totalPages: 0, totalCount: 0 });

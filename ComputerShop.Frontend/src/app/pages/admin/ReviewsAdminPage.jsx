@@ -82,7 +82,7 @@ export default function ReviewsAdminPage() {
                             <button
                                 key={t.id}
                                 onClick={() => {setStatus(t.id); setPage(1);}}
-                                className={`flex-1 sm:flex-none px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all whitespace-nowrap ${
+                                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all whitespace-nowrap ${
                                     status === t.id 
                                     ? "bg-white text-blue-600 shadow-sm" 
                                     : "text-gray-500 hover:text-gray-700"

@@ -39,6 +39,7 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IComparisonService, ComparisonService>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IStatsService, StatsService>();
 
 builder.Services.AddAutoMapper(cfg => 
 {

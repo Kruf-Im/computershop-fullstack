@@ -101,8 +101,8 @@ export default function ProductCreateAdminPage() {
 
         const isValidHttpUrl = (string) => {
             try {
-                const newUrl = new URL(string);
-                return newUrl.protocol === 'http:' || newUrl.protocol === 'https:';
+                const url = new URL(string);
+                return url.protocol === 'http:' || url.protocol === 'https:';
             } catch (ex) {
                 return false;
             }

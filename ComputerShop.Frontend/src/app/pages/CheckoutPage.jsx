@@ -190,7 +190,6 @@ function CheckoutPage() {
                 <div className="lg:col-span-2 flex flex-col gap-8">
                     <section className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
-                            <User className="text-blue-600" />
                             <h2 className="text-2xl font-bold">Отримувач</h2>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -240,7 +239,6 @@ function CheckoutPage() {
 
                     <section className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
-                            <Truck className="text-blue-600" />
                             <h2 className="text-2xl font-bold">Доставка</h2>
                         </div>
                         
@@ -340,7 +338,6 @@ function CheckoutPage() {
 
                     <section className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
-                            <CreditCard className="text-blue-600" />
                             <h2 className="text-2xl font-bold">Оплата</h2>
                         </div>
                         <div className="flex flex-col gap-3">
