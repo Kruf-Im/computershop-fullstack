@@ -15,7 +15,7 @@ namespace ComputerShop.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.13");
+            modelBuilder.HasAnnotation("ProductVersion", "9.0.15");
 
             modelBuilder.Entity("ComputerShop.Core.Models.Cart", b =>
                 {
@@ -34,7 +34,7 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Carts");
+                    b.ToTable("Carts", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.CartItem", b =>
@@ -62,7 +62,7 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("CartId", "ProductId")
                         .IsUnique();
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.Category", b =>
@@ -85,7 +85,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("ParentCategoryId");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", (string)null);
 
                     b.HasData(
                         new
@@ -167,7 +167,7 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("UserId", "ProductId")
                         .IsUnique();
 
-                    b.ToTable("ComparisonItems");
+                    b.ToTable("ComparisonItems", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.Order", b =>
@@ -244,7 +244,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.OrderProduct", b =>
@@ -274,7 +274,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderProducts");
+                    b.ToTable("OrderProducts", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.Product", b =>
@@ -317,7 +317,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("MainImageId");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", (string)null);
 
                     b.HasData(
                         new
@@ -363,7 +363,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductImages");
+                    b.ToTable("ProductImages", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.ProductSpecification", b =>
@@ -391,7 +391,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("SpecificationKeyId");
 
-                    b.ToTable("ProductSpecifications");
+                    b.ToTable("ProductSpecifications", (string)null);
 
                     b.HasData(
                         new
@@ -443,7 +443,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Reviews");
+                    b.ToTable("Reviews", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.SpecificationKey", b =>
@@ -467,7 +467,7 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("CategoryId", "Name")
                         .IsUnique();
 
-                    b.ToTable("SpecificationKeys");
+                    b.ToTable("SpecificationKeys", (string)null);
 
                     b.HasData(
                         new
@@ -536,7 +536,7 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("PhoneNumber")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.WishlistItem", b =>
@@ -560,7 +560,7 @@ namespace ComputerShop.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("WishlistItems");
+                    b.ToTable("WishlistItems", (string)null);
                 });
 
             modelBuilder.Entity("ComputerShop.Core.Models.Cart", b =>
@@ -722,7 +722,7 @@ namespace ComputerShop.Infrastructure.Migrations
             modelBuilder.Entity("ComputerShop.Core.Models.SpecificationKey", b =>
                 {
                     b.HasOne("ComputerShop.Core.Models.Category", "Category")
-                        .WithMany()
+                        .WithMany("SpecificationKeys")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -757,6 +757,8 @@ namespace ComputerShop.Infrastructure.Migrations
             modelBuilder.Entity("ComputerShop.Core.Models.Category", b =>
                 {
                     b.Navigation("Products");
+
+                    b.Navigation("SpecificationKeys");
 
                     b.Navigation("SubCategories");
                 });

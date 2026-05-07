@@ -136,6 +136,18 @@ public class CategoryService : ICategoryService
             }).ToList();
     }
 
+    public async Task<List<SpecificationResponseDto>> GetSpecificationsAsync(int id)
+    {
+        var category = await _categoryRepository.GetDetailedByIdAsync(id);
+        if (category == null)
+            throw new KeyNotFoundException($"Категорія з id {id} не існує.");
+        return category.SpecificationKeys.Select(sk => new SpecificationResponseDto()
+        {
+            Id = sk.Id,
+            Name = sk.Name,
+        }).ToList();
+    }
+
     public async Task<List<int>> GetCategoryAndChildrenIdsAsync(int categoryId)
     {
         var categories = await _categoryRepository.GetAllAsync();
@@ -147,5 +159,4 @@ public class CategoryService : ICategoryService
     
         return childIds;
     }
-    // Add Order by name for values and keys
 }

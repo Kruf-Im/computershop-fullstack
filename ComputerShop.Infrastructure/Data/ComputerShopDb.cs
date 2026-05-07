@@ -1,4 +1,5 @@
 using ComputerShop.Core.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace ComputerShop.Infrastructure.Data;
@@ -6,7 +7,10 @@ namespace ComputerShop.Infrastructure.Data;
 public class ComputerShopDb : DbContext
 {
     public ComputerShopDb(DbContextOptions<ComputerShopDb> options) : base(options)
-    { }
+    {
+        var connection = (SqliteConnection)Database.GetDbConnection();
+        connection.CreateFunction("lower", (string x) => x?.ToLower());
+    }
     
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductImage> ProductImages { get; set; }

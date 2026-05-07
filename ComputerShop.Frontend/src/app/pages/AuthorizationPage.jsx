@@ -10,7 +10,6 @@ function AuthorizationPage() {
     const [authMode, setAuthMode] = useState('login');
     const [fieldErrors, setFieldErrors] = useState({});
     const [generalError, setGeneralError] = useState(""); 
-    
     const isLogin = authMode === 'login';
     const { login } = useAuth();
     
@@ -18,9 +17,9 @@ function AuthorizationPage() {
         name: '',
         surname: '',
         patronymic: '',
-        poshta: '',
+        email: '',
         phoneNumber: '',
-        pword: '',
+        password: '',
         passwordConfirm: ''
     });
 
@@ -51,12 +50,12 @@ function AuthorizationPage() {
         try {
             if (isLogin) {
                 const response = await agent.post("/auth/login", {
-                    email: formData.poshta,
-                    password: formData.pword
+                    email: formData.email,
+                    password: formData.password
                 });
                 login(response.data);
             } else {
-                if (formData.pword !== formData.passwordConfirm) {
+                if (formData.password !== formData.passwordConfirm) {
                     setFieldErrors({ passwordConfirm: "Паролі не збігаються!" });
                     return;
                 }
@@ -102,10 +101,9 @@ function AuthorizationPage() {
 
                 <div className="bg-white p-10 md:p-16 rounded-2xl border border-gray-200 shadow-sm max-w-3xl mx-auto mt-10">
                     <form onSubmit={handleSubmit} autoComplete='off' className="flex flex-col gap-6 items-center">
-
-                        <div style={{ opacity: 0, position: 'absolute', top: 0, left: 0, height: 0, width: 0, zIndex: -1 }}>
-                            <input type="text" name="email_prevent_autofill" tabIndex="-1" />
-                            <input type="password" name="password" tabIndex="-1" />
+                        <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+                            <input type="text" name="fake_email" />
+                            <input type="password" name="fake_password" />
                         </div>
                         <div className={`grid gap-6 w-full ${isLogin ? 'max-w-md' : 'md:grid-cols-2'}`}>
                             {!isLogin && (
@@ -116,8 +114,8 @@ function AuthorizationPage() {
                                     <PhoneInput label="Телефон" name="phoneNumber" value={formData.phoneNumber} onChange={handleFormChange} error={fieldErrors.phoneNumber} required />
                                 </>
                             )}
-                            <AuthInput label="Електронна пошта" name="poshta" placeholder="Введіть електронну пошту" onChange={handleFormChange} type="email" error={fieldErrors.email} required />
-                            <AuthInput label="Пароль" name="pword" placeholder="Введіть пароль" autoComplete='new-password' onChange={handleFormChange} type="password" error={fieldErrors.password} required />
+                            <AuthInput label="Електронна пошта" name="email" placeholder="Введіть електронну пошту" onChange={handleFormChange} type="email" error={fieldErrors.email} required />
+                            <AuthInput label="Пароль" name="password" placeholder="Введіть пароль" autoComplete='new-password' onChange={handleFormChange} type="password" error={fieldErrors.password} required />
                             {!isLogin && (
                                 <AuthInput label="Підтвердження паролю" name="passwordConfirm" autoComplete='one-time-code' placeholder="Підтвердіть пароль" onChange={handleFormChange} type="password" error={fieldErrors.passwordConfirm} required />
                             )}

@@ -210,18 +210,21 @@ public class OrderService : IOrderService
 
     public async Task UpdateOrderStatusAsync(int orderId, OrderStatusUpdateDto dto)
     {
-        var order = await _orderRepository.GetByIdAsync(orderId);
+        var order = await _orderRepository.GetQueryable()
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Product)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
         if (order == null)
             throw new Exception("Замовлення не знайдено");
+            
         if (order.Status == dto.Status)
             return;
-        if (order.Status == OrderStatus.Completed )
-            throw new Exception($"Неможливо змінити статус замовлення, яке вже має статус 'Виконано'");
 
         if (dto.Status == OrderStatus.Shipping || dto.Status == OrderStatus.Delivered || dto.Status == OrderStatus.Completed)
         {
             if (string.IsNullOrWhiteSpace(dto.TrackingNumber) && string.IsNullOrWhiteSpace(order.TrackingNumber))
-                throw new Exception("Для цього статусу потрібно вказати ТТН");
+                throw new Exception("Будь ласка, введіть ТТН для зміни статусу");
 
             if (!string.IsNullOrWhiteSpace(dto.TrackingNumber))
             {
@@ -239,6 +242,15 @@ public class OrderService : IOrderService
         if (dto.Status == OrderStatus.Packing)
         {
             order.TrackingNumber = null;
+        }
+        
+        if (dto.Status == OrderStatus.Cancelled && order.Status != OrderStatus.Cancelled)
+        {
+            await ReturnOrderStock(order);
+        }
+        else if (order.Status == OrderStatus.Cancelled && dto.Status != OrderStatus.Cancelled)
+        {
+            await DeductOrderStock(order);
         }
         
         order.Status = dto.Status;
@@ -265,6 +277,28 @@ public class OrderService : IOrderService
         foreach (var item in order.OrderItems)
         {
             item.Product.Stock += item.Quantity;
+            await _productRepository.UpdateAsync(item.Product);
+        }
+    }
+    private async Task DeductOrderStock(Order order)
+    {
+        var errors = new List<string>();
+        foreach (var item in order.OrderItems)
+        {
+            if (item.Product.Stock < item.Quantity)
+            {
+                errors.Add($"Недостатньо товару '{item.Product.Name}' на складі. Доступно: {item.Product.Stock} шт., потрібно: {item.Quantity} шт.");
+            }
+        }
+
+        if (errors.Any())
+        {
+            throw new Exception(string.Join(" ", errors));
+        }
+
+        foreach (var item in order.OrderItems)
+        {
+            item.Product.Stock -= item.Quantity;
             await _productRepository.UpdateAsync(item.Product);
         }
     }

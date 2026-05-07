@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Infrastructure.Data;
+using ComputerShop.Infrastructure.Mapping;
 using ComputerShop.Infrastructure.Repositories;
 using ComputerShop.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,6 +39,12 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IComparisonService, ComparisonService>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IStatsService, StatsService>();
+
+builder.Services.AddAutoMapper(cfg => 
+{
+    cfg.AddProfile<ProductProfile>();
+});
 
 builder.Services.AddHttpClient<INovaPoshtaService, NovaPoshtaService>(c => 
     c.BaseAddress = new Uri(builder.Configuration["NovaPoshta:BaseUrl"]));

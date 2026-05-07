@@ -20,57 +20,66 @@ import NotFoundAdminPage from './app/pages/admin/NotFoundAdminPage'
 import ReviewsAdminPage from './app/pages/admin/ReviewsAdminPage'
 import CheckoutPage from './app/pages/CheckoutPage'
 import OrdersAdminPage from './app/pages/admin/OrdersAdminPage'
+import ProductsAdminPage from './app/pages/admin/ProductsAdminPage'
+import ProductCreateAdminPage from './app/pages/admin/ProductCreateAdminPage'
+import ProductEditAdminPage from './app/pages/admin/ProductEditAdminPage'
+import DashboardAdminPage from './app/pages/admin/DashboardAdminPage'
+import { ModalProvider } from './app/context/ModalContext'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Root />}>
-          <Route index element={<HomePage />} />
-          <Route path='/account' element={
-            <ProtectedRoute>
-              <AccountPage />
-            </ProtectedRoute>} />
-          <Route path='/account/authorization'
-            element={
-              <PublicRoute>
-                <AuthorizationPage />
-              </PublicRoute>} />
-          <Route path='/cart' element={
-            <ProtectedRoute>
-              <CartPage />
-            </ProtectedRoute>} />
-          <Route path='/wishlist' element={
-            <ProtectedRoute>
-              <FavouritesPage />
-            </ProtectedRoute>} />
-          <Route path='/comparison' element={
-            <ProtectedRoute>
-              <ComparisonPage />
-            </ProtectedRoute>} />
-          <Route path='/checkout' element={
-            <ProtectedRoute>
-              <CheckoutPage />
-            </ProtectedRoute>} />
-          <Route path='/about' element={<AboutPage />} />
-          <Route path='/contacts' element={<ContactsPage />} />
-          <Route path='/payment' element={<PaymentPage />} />
-          <Route path='/delivery' element={<DeliveryPage />} />
-          <Route path='/product/:id' element={<ProductDetailsPage />} />
-          <Route path='/search' element={<SearchPage />} />
-          <Route path='*' element={<NotFoundPage />} />
-        </Route>
+    <ModalProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Root />}>
+            <Route index element={<HomePage />} />
+            <Route path='/account' element={
+              <ProtectedRoute>
+                <AccountPage />
+              </ProtectedRoute>} />
+            <Route path='/account/authorization'
+              element={
+                <PublicRoute>
+                  <AuthorizationPage />
+                </PublicRoute>} />
+            <Route path='/cart' element={
+              <ProtectedRoute>
+                <CartPage />
+              </ProtectedRoute>} />
+            <Route path='/wishlist' element={
+              <ProtectedRoute>
+                <FavouritesPage />
+              </ProtectedRoute>} />
+            <Route path='/comparison' element={
+              <ProtectedRoute>
+                <ComparisonPage />
+              </ProtectedRoute>} />
+            <Route path='/checkout' element={
+              <ProtectedRoute>
+                <CheckoutPage />
+              </ProtectedRoute>} />
+            <Route path='/about' element={<AboutPage />} />
+            <Route path='/contacts' element={<ContactsPage />} />
+            <Route path='/payment' element={<PaymentPage />} />
+            <Route path='/delivery' element={<DeliveryPage />} />
+            <Route path='/product/:id' element={<ProductDetailsPage />} />
+            <Route path='/search' element={<SearchPage />} />
+            <Route path='*' element={<NotFoundPage />} />
+          </Route>
 
-        <Route path='/admin' element={<AdminRoot />}>
-          <Route index element={<div>Панель керування</div>} />
-          <Route path="products" element={<div>Товари</div>} />
-          <Route path="orders" element={<OrdersAdminPage />} />
-          <Route path="reviews" element={<ReviewsAdminPage />} />
-          <Route path='*' element={<NotFoundAdminPage />} />
-        </Route>
+          <Route path='/admin' element={<AdminRoot />}>
+            <Route index element={<DashboardAdminPage />} />
+            <Route path="products" element={<ProductsAdminPage />} />
+            <Route path="products/create" element={<ProductCreateAdminPage />} />
+            <Route path="products/edit/:id" element={<ProductEditAdminPage />} />
+            <Route path="orders" element={<OrdersAdminPage />} />
+            <Route path="reviews" element={<ReviewsAdminPage />} />
+            <Route path='*' element={<NotFoundAdminPage />} />
+          </Route>
 
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </ModalProvider>
   )
 }
 
