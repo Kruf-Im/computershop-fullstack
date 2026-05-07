@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useParams } from 'react-router-dom';
 import agent from '../../../api/axios';
-import { Save, Plus, Trash2, ImageIcon, Package, Tag, List, Layers, ChevronLeft } from 'lucide-react';
+import { Save, Plus, Trash2, ImageIcon, Package, Tag, List, Layers, ChevronLeft, X } from 'lucide-react';
+import { useConfirm } from '../../context/ModalContext';
 
 export default function ProductEditAdminPage() {
     const { id } = useParams();
@@ -9,9 +10,11 @@ export default function ProductEditAdminPage() {
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState([]);
-    const [availableSpecs, setAvailableSpecs] = useState([]); 
+    const [availableSpecs, setAvailableSpecs] = useState([]);
     const [errors, setErrors] = useState({});
-    const initialCategoryRef = useRef(null); 
+    const initialCategoryRef = useRef(null);
+
+    const { showConfirm } = useConfirm();
 
     const [formData, setFormData] = useState({
         name: '',
@@ -19,8 +22,8 @@ export default function ProductEditAdminPage() {
         price: '',
         stock: 0,
         categoryId: '',
-        imageUrls: [''], 
-        specifications: [] 
+        imageUrls: [''],
+        specifications: []
     });
 
     useEffect(() => {
@@ -52,18 +55,23 @@ export default function ProductEditAdminPage() {
                     stock: product.stock || 0,
                     categoryId: product.categoryId || '',
                     imageUrls: product.imageUrls?.length > 0 ? product.imageUrls : [''],
-                    specifications: product.specifications || product.productSpecifications || [] 
+                    specifications: product.specifications || product.productSpecifications || []
                 });
 
             } catch (ex) {
                 console.error("Помилка завантаження даних", ex);
-                alert("Не вдалося завантажити дані товару");
+                await showConfirm({
+                    type: 'alert',
+                    title: "Не вдалося завантажити дані товару",
+                    confirmText: 'Ок',
+                    variant: 'danger'
+                });
                 navigate('/admin/products');
             } finally {
                 setLoadingProducts(false);
             }
         };
-        
+
         if (id) loadData();
     }, [id, navigate]);
 
@@ -77,7 +85,7 @@ export default function ProductEditAdminPage() {
             try {
                 const response = await agent.get(`/category/${formData.categoryId}/specifications`);
                 setAvailableSpecs(response.data);
-                
+
                 if (formData.categoryId !== initialCategoryRef.current) {
                     setFormData(prev => ({ ...prev, specifications: [] }));
                     initialCategoryRef.current = null;
@@ -92,7 +100,7 @@ export default function ProductEditAdminPage() {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-        
+
         if (errors[name] || errors[name.charAt(0).toUpperCase() + name.slice(1)]) {
             setErrors(prev => ({ ...prev, [name]: null, [name.charAt(0).toUpperCase() + name.slice(1)]: null }));
         }
@@ -118,11 +126,11 @@ export default function ProductEditAdminPage() {
     const handleSpecChange = (keyId, value) => {
         setFormData(prev => {
             const filtered = prev.specifications.filter(s => s.specificationKeyId !== keyId);
-            if (value.trim() === "") 
+            if (value.trim() === "")
                 return { ...prev, specifications: filtered };
-            return { 
-                ...prev, 
-                specifications: [...filtered, { specificationKeyId: keyId, value }] 
+            return {
+                ...prev,
+                specifications: [...filtered, { specificationKeyId: keyId, value }]
             };
         });
     };
@@ -143,7 +151,7 @@ export default function ProductEditAdminPage() {
 
         try {
             const filledImages = formData.imageUrls.filter(url => url.trim() !== '');
-        
+
             if (filledImages.length === 0) {
                 setErrors({ ImageUrls: ["Товар повинен мати хоча б 1 зображення"] });
                 setLoading(false);
@@ -163,18 +171,24 @@ export default function ProductEditAdminPage() {
                 price: parseFloat(formData.price) || 0,
                 stock: parseInt(formData.stock) || 0,
                 categoryId: parseInt(formData.categoryId) || 0,
-                imageUrls: filledImages, 
+                imageUrls: filledImages,
                 productSpecifications: formData.specifications
             };
 
-            await agent.put(`/product/${id}`, productUpdateDto); 
+            await agent.put(`/product/${id}`, productUpdateDto);
             navigate('/admin/products');
         } catch (ex) {
             const errorData = ex.response?.data;
             if (errorData?.errors) {
                 setErrors(errorData.errors);
             } else {
-                alert(errorData || "Помилка при оновленні товару");
+                await showConfirm({
+                    type: 'info',
+                    title: 'Помилка',
+                    message: "Помилка при оновленні товару",
+                    confirmText: 'Ок',
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -204,13 +218,23 @@ export default function ProductEditAdminPage() {
                 <div className="flex items-center gap-4">
                     <h1 className="text-3xl font-black text-slate-900">Редагувати товар</h1>
                 </div>
-                <button
-                    onClick={handleSubmit}
-                    disabled={loading}
-                    className="flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all disabled:opacity-50"
-                >
-                    <Save size={20} /> {loading ? 'Збереження...' : 'Зберегти'}
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <button
+                        onClick={() => {navigate('/admin/products')}}
+                        disabled={loading}
+                        className="flex items-center justify-center gap-2 bg-gray-200 text-gray-700 px-8 py-3 rounded-2xl font-bold hover:bg-gray-300 transition-all"
+                    >
+                        <X size={20} /> Скасувати
+                    </button>
+                    
+                    <button
+                        onClick={handleSubmit}
+                        disabled={loading}
+                        className="flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-sm"
+                    >
+                        <Save size={20} /> {loading ? 'Збереження...' : 'Зберегти'}
+                    </button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -259,7 +283,7 @@ export default function ProductEditAdminPage() {
                                 Зображення ({formData.imageUrls.filter(u => u).length} / 8)
                             </div>
                         </div>
-                        
+
                         {errors.ImageUrls && <p className="text-red-500 text-xs font-bold mb-2">{errors.ImageUrls[0]}</p>}
 
                         <div className="grid gap-4">
@@ -279,7 +303,7 @@ export default function ProductEditAdminPage() {
                                             </div>
                                         )}
                                     </div>
-                                    <button 
+                                    <button
                                         type="button"
                                         onClick={() => removeImage(index)}
                                         className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
@@ -288,7 +312,7 @@ export default function ProductEditAdminPage() {
                                     </button>
                                 </div>
                             ))}
-                            
+
                             {formData.imageUrls.length < 8 && (
                                 <button
                                     type="button"
@@ -323,7 +347,11 @@ export default function ProductEditAdminPage() {
                                         const safeVal = val === "" ? "" : (val.endsWith('.') ? val : Math.abs(parseFloat(val)).toString());
                                         handleInputChange({ target: { name: "price", value: safeVal } });
                                     }}
-                                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+                                    onKeyDown={(e) => {
+                                        if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                            e.preventDefault();
+                                        }
+                                    }}
                                     className={`w-full p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 
                                         ${errors.Price ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`}
                                     placeholder="0"
@@ -343,7 +371,11 @@ export default function ProductEditAdminPage() {
                                         const safeVal = val === "" ? "" : Math.abs(parseInt(val)).toString();
                                         handleInputChange({ target: { name: "stock", value: safeVal } });
                                     }}
-                                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === '.' || e.key === ',') e.preventDefault(); }}
+                                    onKeyDown={(e) => {
+                                        if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                            e.preventDefault();
+                                        }
+                                    }}
                                     className={`w-full p-2 bg-slate-50 border border-gray-200 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 
                                         ${errors.Stock ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' : 'border-gray-200 focus:ring-2 focus:ring-blue-500'}`}
                                     placeholder="0"

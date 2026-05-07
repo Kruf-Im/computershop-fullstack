@@ -97,14 +97,6 @@ export default function OrdersAdminPage() {
         );
     }
 
-    if (ordersData.items.length === 0) {
-        return (
-            <div className="p-20 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-gray-300">
-                <p className="text-gray-400 font-bold">Замовлень не знайдено</p>
-            </div>
-        );
-    }
-
     return (
         <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -136,7 +128,12 @@ export default function OrdersAdminPage() {
             </div>
 
             <div className="flex flex-col gap-4">
-                {ordersData.items.map((order) => (
+                {ordersData.items.length <= 0 ? (
+                    <div className="p-20 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-gray-300">
+                        <p className="text-gray-400 font-bold">Замовлень не знайдено</p>
+                    </div>
+                ) : (
+                    ordersData.items.map((order) => (
                     <div key={order.orderId} className="border border-gray-200 rounded-2xl bg-white overflow-hidden shadow-sm hover:shadow-md transition-all">
                         <div
                             className="p-4 md:p-6 flex flex-wrap items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/50"
@@ -160,9 +157,9 @@ export default function OrdersAdminPage() {
                             </div>
 
                             <div className="hidden md:flex flex-col gap-1">
-                                <span className="text-xs text-gray-400 uppercase font-bold tracking-tight">Доставка / Оплата</span>
+                                <span className="text-xs text-gray-400 uppercase font-bold tracking-tight">Доставка</span>
                                 <span className="text-xs font-medium text-slate-600 truncate max-w-[200px]">
-                                    {deliveryFormats[order.deliveryMethod]} • {paymentFormats[order.paymentMethod]}
+                                    {deliveryFormats[order.deliveryMethod]}
                                 </span>
                             </div>
 
@@ -281,7 +278,7 @@ export default function OrdersAdminPage() {
                         )}
                     </div>
                 ))
-                }
+                )}
             </div>
 
             {ordersData.totalPages > 1 && (

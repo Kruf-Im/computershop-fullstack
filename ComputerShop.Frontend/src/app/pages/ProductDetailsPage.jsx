@@ -6,6 +6,7 @@ import { pluralizeReviews } from '../../utils/pluralize';
 import { ChevronLeft, ChevronRight, Heart, MessageCircle, Scale, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ReviewsSection from '../components/ReviewsSection';
+import { useConfirm } from '../context/ModalContext';
 
 function ProductDetailsPage() {
     const { id } = useParams();
@@ -16,6 +17,8 @@ function ProductDetailsPage() {
     const [activeImg, setActiveImg] = useState(0);
     const [isInComparison, setIsInComparison] = useState(false);
     const [isInWishlist, setIsInWishlist] = useState(false);
+
+    const { showConfirm } = useConfirm();
 
     useEffect(() => {
         const fetchProduct = async () => {
@@ -49,20 +52,37 @@ function ProductDetailsPage() {
 
     const handleAddToCart = async (e) => {
         e.preventDefault();
-        if (!product.isInStock) return;
+        if (!product.isInStock) {
+            await showConfirm({
+                title: 'Товар недоступний',
+                message: "Вибачте, цей товар зараз недоступний",
+                confirmText: 'OK',
+                variant: 'info'
+            });
+            return;
+        }
+        if (!user)
+            return navigate("/account/authorization");
         try {
             const newCount = await agent.post(`/cart?productId=${product.id}`);
             localStorage.setItem("cartCount", JSON.stringify(newCount.data));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (error) {
-            alert(error.response?.data || "Помилка при додаванні");
+            await showConfirm({
+                title: 'Помилка',
+                message: "Помилка при додаванні в кошик",
+                confirmText: 'OK',
+                type: 'info',
+                variant: 'danger'
+            });
             console.error("Add to cart error:", error);
         }
     };
 
     const handleAddToComparison = async (e) => {
         e.preventDefault();
-        if (!user) return navigate("/account/authorization");
+        if (!user) 
+            return navigate("/account/authorization");
         try {
             const response = await agent.post(`/comparison/${product.id}`);
             localStorage.setItem("comparisonProducts", JSON.stringify(response.data));
@@ -75,7 +95,8 @@ function ProductDetailsPage() {
 
     const handleAddToWishlist = async (e) => {
         e.preventDefault();
-        if (!user) return navigate("/account/authorization");
+        if (!user) 
+            return navigate("/account/authorization");
         try {
             const response = await agent.post(`/wishlist/${product.id}`);
             localStorage.setItem("wishlistProducts", JSON.stringify(response.data));
@@ -174,7 +195,7 @@ function ProductDetailsPage() {
                                 </div>
                             )}
                         </div>
-                        
+
                         <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
                             {product.imageURLs.map((img, index) => (
                                 <div key={index} onClick={() => setActiveImg(index)} className={`size-12 md:size-16 rounded-lg p-1 flex-shrink-0 cursor-pointer hover:border-blue-500 transition-all 
@@ -196,7 +217,7 @@ function ProductDetailsPage() {
                                     ${product.isInStock ? 'bg-green-100 text-green-600 border-green-700 border-2' : 'bg-gray-100 text-gray-500'}`}>
                                     {product.isInStock ? 'Є в наявності' : 'Немає в наявності'}
                                 </span>
-                                
+
                                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
                                     <div className="flex text-yellow-400">
                                         {[...Array(5)].map((_, i) => (

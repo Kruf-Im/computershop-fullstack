@@ -12,7 +12,7 @@ function SearchPage() {
     const [loading, setLoading] = useState(false);
     const [openSections, setOpenSections] = useState({ price: true, categories: true });
     const [localFilters, setLocalFilters] = useState({});
-    const [showMobileFilters, setShowMobileFilters] = useState(false); // Стан для мобільного меню фільтрів
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
     
     const currentFilters = qs.parse(searchParams.toString(), { ignoreQueryPrefix: true }) || {};
 
@@ -29,7 +29,7 @@ function SearchPage() {
                 const response = await agent.get(`/product?${queryString}`);
                 setData(response.data);
             } catch (ex) {
-                console.error("Search error", ex);
+                console.error("Помилка пошуку:", ex);
             } finally {
                 setLoading(false);
             }
@@ -206,18 +206,30 @@ function SearchPage() {
                                     <div className="flex items-center gap-2 mt-3 animate-in fade-in slide-in-from-top-1 pb-2">
                                         <input 
                                             type="number"
+                                            min={0}
                                             value={localFilters.MinPrice || ''}
                                             placeholder={data.filterOptions?.minPrice || 0}
                                             className="w-full bg-slate-50 border border-gray-200 rounded-lg p-2 text-sm outline-none focus:ring-1 focus:ring-blue-500"
                                             onChange={(e) => setLocalFilters({...localFilters, MinPrice: e.target.value})}
+                                            onKeyDown={(e) => {
+                                                if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                                    e.preventDefault();
+                                                }
+                                            }}
                                         />
                                         <span className="text-gray-300">—</span>
                                         <input 
                                             type="number"
+                                            min={0}
                                             value={localFilters.MaxPrice || ''}
                                             placeholder={data.filterOptions?.maxPrice || 99999}
                                             className="w-full bg-slate-50 border border-gray-200 rounded-lg p-2 text-sm outline-none focus:ring-1 focus:ring-blue-500"
                                             onChange={(e) => setLocalFilters({...localFilters, MaxPrice: e.target.value})}
+                                            onKeyDown={(e) => {
+                                                if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                                    e.preventDefault();
+                                                }
+                                            }}
                                         />
                                     </div>
                                 )}
@@ -227,6 +239,10 @@ function SearchPage() {
                                 const isOpen = openSections[key] ?? true;
                                 const activeSpecs = localFilters.Specifications?.[key] || [];
                                 const activeArray = Array.isArray(activeSpecs) ? activeSpecs : [activeSpecs];
+
+                                const sortedValues = [...values].sort((a, b) => 
+                                    String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
+                                );
 
                                 return (
                                     <div key={key} className="border-t border-gray-100 pt-2 mb-2">
@@ -239,7 +255,7 @@ function SearchPage() {
                                         
                                         {isOpen && (
                                             <div className="space-y-3 pb-4 max-h-56 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-1">
-                                                {values.map(val => (
+                                                {sortedValues.map(val => (
                                                     <label key={val} className="flex items-start gap-3 cursor-pointer group">
                                                         <input 
                                                             type="checkbox"

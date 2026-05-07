@@ -10,7 +10,6 @@ function AuthorizationPage() {
     const [authMode, setAuthMode] = useState('login');
     const [fieldErrors, setFieldErrors] = useState({});
     const [generalError, setGeneralError] = useState(""); 
-    
     const isLogin = authMode === 'login';
     const { login } = useAuth();
     

@@ -53,11 +53,13 @@ public class ProductService : IProductService
         
         if (!string.IsNullOrEmpty(filter.Search))
         {
-            var searchTerm = filter.Search.Trim();
+            var searchTerm = filter.Search.Trim().ToLower();
 
             filterOptionsQuery = filterOptionsQuery.Where(p => 
-                EF.Functions.Like(p.Name, $"%{searchTerm}%") || 
-                (p.Description != null && EF.Functions.Like(p.Description, $"%{searchTerm}%")));
+                p.Name.ToLower().Contains(searchTerm) || 
+                (p.Description != null && p.Description.ToLower().Contains(searchTerm)) ||
+                (p.Category != null && p.Category.Name.ToLower().Contains(searchTerm))
+            );
         }
 
         var rawFilterData = await filterOptionsQuery
@@ -168,8 +170,12 @@ public class ProductService : IProductService
         };
         if (!string.IsNullOrEmpty(filter.Search))
         {
-            query = query.Where(p => EF.Functions.Like(p.Name, $"%{filter.Search}%") 
-                                     || EF.Functions.Like(p.Description, $"%{filter.Search}%"));
+            var searchTerm = filter.Search.Trim().ToLower();
+
+            query = query.Where(p => 
+                p.Name.ToLower().Contains(searchTerm) || 
+                (p.Category != null && p.Category.Name.ToLower().Contains(searchTerm))
+            );
         }
 
         var orderedQuery = query.OrderByDescending(p => p.Id);

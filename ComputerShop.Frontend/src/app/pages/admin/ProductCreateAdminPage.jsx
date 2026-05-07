@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import agent from '../../../api/axios';
-import { Save, Plus, Trash2, ImageIcon, Package, Tag, List, Layers, ChevronLeft } from 'lucide-react';
+import { Save, Plus, Trash2, ImageIcon, Package, Tag, List, Layers, ChevronLeft, X } from 'lucide-react';
+import { useConfirm } from '../../context/ModalContext';
 
 export default function ProductCreateAdminPage() {
     const navigate = useNavigate();
@@ -9,7 +10,6 @@ export default function ProductCreateAdminPage() {
     const [categories, setCategories] = useState([]);
     const [availableSpecs, setAvailableSpecs] = useState([]); 
     const [errors, setErrors] = useState({});
-
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -19,6 +19,8 @@ export default function ProductCreateAdminPage() {
         imageUrls: [''], 
         specifications: [] 
     });
+
+    const { showConfirm } = useConfirm();
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -141,7 +143,13 @@ export default function ProductCreateAdminPage() {
             if (errorData?.errors) {
                 setErrors(errorData.errors);
             } else {
-                alert(errorData || "Помилка при створенні товару");
+                await showConfirm({
+                    type: 'info',
+                    title: 'Помилка',
+                    message: "Помилка при створенні товару",
+                    confirmText: 'Ок',
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -154,13 +162,23 @@ export default function ProductCreateAdminPage() {
                 <div className="flex items-center gap-4">
                     <h1 className="text-3xl font-black text-slate-900">Додати товар</h1>
                 </div>
-                <button
-                    onClick={handleSubmit}
-                    disabled={loading}
-                    className="flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all disabled:opacity-50"
-                >
-                    <Save size={20} /> {loading ? 'Збереження...' : 'Зберегти'}
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <button
+                        onClick={() => {navigate('/admin/products')}}
+                        disabled={loading}
+                        className="flex items-center justify-center gap-2 bg-gray-200 text-gray-700 px-8 py-3 rounded-2xl font-bold hover:bg-gray-300 transition-all"
+                    >
+                        <X size={20} /> Скасувати
+                    </button>
+                    
+                    <button
+                        onClick={handleSubmit}
+                        disabled={loading}
+                        className="flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-sm"
+                    >
+                        <Save size={20} /> {loading ? 'Збереження...' : 'Зберегти'}
+                    </button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

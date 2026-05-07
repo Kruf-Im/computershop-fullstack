@@ -19,11 +19,11 @@ function HomePage() {
                         const historyResponse = await agent.post("/product/list", historyIds);
                         setViewedHistory(historyResponse.data);
                     } catch (ex) {
-                        console.error("Error fetching viewed history:", ex);
+                        console.error("Помилка отримання історії переглядів:", ex);
                     }
                 }
             } catch (ex) {
-                console.error("Error fetching home data:", ex);
+                console.error("Помилка отримання даних головної сторінки:", ex);
             } finally {
                 setLoading(false);
             }

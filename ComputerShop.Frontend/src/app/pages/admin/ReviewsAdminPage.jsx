@@ -2,15 +2,17 @@ import { useEffect, useState, useCallback } from 'react';
 import { CheckCircle, XCircle, Trash2, Star, Clock, Filter, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import agent from '../../../api/axios';
 import { Link } from 'react-router-dom';
+import { useConfirm } from '../../context/ModalContext';
 
 export default function ReviewsAdminPage() {
     const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [totalCount, setTotalCount] = useState(0);
-    
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState("all");
     const [orderBy, setOrderBy] = useState("newest");
+
+    const { showConfirm } = useConfirm();
 
     const fetchReviews = useCallback(async () => {
         setLoading(true);
@@ -42,17 +44,36 @@ export default function ReviewsAdminPage() {
             });
             fetchReviews();
         } catch (ex) {
-            alert("Не вдалося змінити статус");
+            await showConfirm({
+                type: 'info',
+                title: 'Помилка',
+                message: "Не вдалося змінити статус відгуку",
+                confirmText: 'Ок',
+                variant: 'danger'
+            });
         }
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm("Видалити цей відгук остаточно?")) return;
+        const isConfirmed = await showConfirm({
+            title: 'Видалення відгуку',
+            message: 'Ви впевнені, що хочете видалити цей відгук? Цю дію неможливо скасувати.',
+            confirmText: 'Видалити',
+            variant: 'danger'
+        });
+        if (!isConfirmed)
+            return;
         try {
             await agent.delete(`/reviews/${id}`);
             fetchReviews();
         } catch (ex) {
-            alert("Помилка при видаленні");
+            await showConfirm({
+                type: 'info',
+                title: 'Помилка',
+                message: "Помилка при видаленні відгуку",
+                confirmText: 'Ок',
+                variant: 'danger'
+            });
         }
     };
 

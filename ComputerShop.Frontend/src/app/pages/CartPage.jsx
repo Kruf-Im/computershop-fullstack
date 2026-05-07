@@ -43,7 +43,7 @@ function CartPage() {
             if (ex.response?.data?.includes("Недостатньо товару")) {
                 setError({
                     productId,
-                    message: "На жаль, на складі більше немає цього товару"
+                    message: "Нажаль, на складі більше немає цього товару"
                 });
                 setTimeout(() => setError(null), 3000);
             }

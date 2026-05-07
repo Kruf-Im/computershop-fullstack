@@ -5,8 +5,8 @@ import Select from 'react-select';
 import agent from "../../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { formatPrice } from '../../utils/formatting';
-import { CreditCard, Truck, User } from "lucide-react";
 import { PhoneInput } from "../components/ui/PhoneInput";
+import { useConfirm } from '../context/ModalContext';
 
 
 function CheckoutPage() {
@@ -15,6 +15,7 @@ function CheckoutPage() {
     const [cart, setCart] = useState(null);
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
+    const { showConfirm } = useConfirm();
 
     const settlementTypes = {
         "місто": "м.",
@@ -72,6 +73,31 @@ function CheckoutPage() {
         }
     };
 
+    const handleCityChange = (opt) => {
+        setFormData(prev => ({
+            ...prev,
+            cityRef: opt?.value || "",
+            cityName: opt?.label || "",
+            warehouseRef: "",
+            warehouseName: "",
+            streetRef: "",
+            streetName: "",
+            house: ""
+        }));
+
+        setErrors(prev => {
+            const newErrors = { ...prev };
+            const fieldsToClear = ['cityRef', 'cityName', 'warehouseRef', 'warehouseName', 'streetRef', 'streetName', 'house'];
+            
+            fieldsToClear.forEach(field => {
+                delete newErrors[field];
+                delete newErrors[field.charAt(0).toUpperCase() + field.slice(1)];
+            });
+            
+            return newErrors;
+        });
+    };
+
     const loadCities = async (inputValue) => {
         if (inputValue.length < 2) 
             return [];
@@ -93,7 +119,8 @@ function CheckoutPage() {
     };
 
     const loadStreets = async (inputValue) => {
-        if (inputValue.length < 2 || !formData.cityRef) return [];
+        if (inputValue.length < 2 || !formData.cityRef) 
+            return [];
         try {
             const res = await agent.get(`/NovaPoshta/streets?cityRef=${formData.cityRef}&search=${inputValue}`);
             return res.data.data.map(s => ({
@@ -105,17 +132,19 @@ function CheckoutPage() {
             return [];
         }
     };
-
-    const [warehouses, setWarehouses] = useState([]);
-    useEffect(() => {
-        if (formData.cityRef && formData.deliveryMethod === 0) {
-            agent.get(`/NovaPoshta/warehouses?cityRef=${formData.cityRef}`)
-                .then(res => setWarehouses(res.data.data.map(w => ({
-                    label: w.Description,
-                    value: w.Ref
-                }))));
+    const loadWarehouses = async (inputValue) => {
+        if (!formData.cityRef) return [];
+        try {
+            const res = await agent.get(`/NovaPoshta/warehouses?cityRef=${formData.cityRef}&search=${inputValue}`);
+            return res.data.data.map(w => ({
+                label: w.Description,
+                value: w.Ref
+            }));
+        } catch (err) {
+            console.error("Помилка завантаження відділень:", err);
+            return [];
         }
-    }, [formData.cityRef, formData.deliveryMethod]);
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -136,8 +165,22 @@ function CheckoutPage() {
             const errorData = ex.response?.data;
             if (errorData?.errors) {
                 setErrors(errorData.errors);
+            } else if (errorData?.includes("недостатньо на складі")) {
+                await showConfirm({
+                    title: 'Помилка',
+                    message: `Помилка при створенні замовлення. ${errorData}`,
+                    confirmText: 'OK',
+                    type: 'info',
+                    variant: 'danger'
+                });
             } else {
-                alert(errorData || "Помилка при створенні замовлення");
+                await showConfirm({
+                    title: 'Помилка',
+                    message: 'Помилка при створенні замовлення. Спробуйте ще раз пізніше.',
+                    confirmText: 'OK',
+                    type: 'info',
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -182,7 +225,8 @@ function CheckoutPage() {
         return errArray ? errArray[0] : null;
     };
 
-    if (!cart) return null;
+    if (!cart) 
+        return null;
 
     return (
         <div className="w-full min-h-screen bg-slate-50 py-12">
@@ -253,10 +297,7 @@ function CheckoutPage() {
                                     loadingMessage={() => "Пошук..."}
                                     noOptionsMessage={() => "Місто не знайдено"}
                                     styles={getSelectStyles(!!getErrorText('cityRef') || !!getErrorText('cityName'))}
-                                    onChange={(opt) => {
-                                        handleInputChange('cityRef', opt?.value || "");
-                                        handleInputChange('cityName', opt?.label || "");
-                                    }}
+                                    onChange={handleCityChange}
                                 />
                                 {(getErrorText('cityRef') || getErrorText('cityName')) && (
                                     <p className="text-red-500 text-xs font-bold mt-1.5 ml-1">
@@ -287,11 +328,17 @@ function CheckoutPage() {
                             {formData.deliveryMethod === 0 && formData.cityRef && (
                                 <div className="animate-in slide-in-from-top-2 duration-300">
                                     <label className="block text-sm font-medium text-gray-500 mb-2">Оберіть відділення *</label>
-                                    <Select 
+                                    
+                                    {/* ЗАМІНИВ Select на AsyncSelect */}
+                                    <AsyncSelect 
+                                        key={`warehouse-${formData.cityRef}`} // Оновлюємо список при зміні міста
+                                        loadOptions={loadWarehouses}
+                                        defaultOptions // Відразу завантажить перші відділення міста
                                         styles={getSelectStyles(!!getErrorText('warehouseRef'))}
-                                        options={warehouses} 
                                         placeholder="Почніть вводити номер або адресу..."
+                                        loadingMessage={() => "Пошук..."}
                                         noOptionsMessage={() => "Відділень не знайдено"}
+                                        value={formData.warehouseRef ? { label: formData.warehouseName, value: formData.warehouseRef } : null}
                                         onChange={(opt) => {
                                             handleInputChange('warehouseRef', opt?.value || "");
                                             handleInputChange('warehouseName', opt?.label || "");
@@ -310,6 +357,7 @@ function CheckoutPage() {
                                             styles={getSelectStyles(!!getErrorText('streetRef') || !!getErrorText('streetName'))}
                                             placeholder="Почніть вводити назву..."
                                             noOptionsMessage={() => "Вулицю не знайдено"}
+                                            key={`street-${formData.cityRef}-${formData.streetRef}`}
                                             onChange={(opt) => {
                                                 handleInputChange('streetRef', opt?.value || "");
                                                 handleInputChange('streetName', opt?.label || "");

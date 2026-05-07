@@ -114,11 +114,10 @@ function Header() {
                             <span className="hidden sm:inline">Каталог</span>
                         </Button>
 
-                        {/* Десктопний пошук */}
                         <div className="flex-1 max-w-2xl relative hidden md:block">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-gray-400" />
                             <Input
-                                type="search"
+                                type="text"
                                 placeholder="Знайти товар..."
                                 className="w-full pl-10 pr-12 py-2 rounded-xl border-gray-200 bg-gray-50 focus-visible:bg-white"
                                 value={searchQuery}

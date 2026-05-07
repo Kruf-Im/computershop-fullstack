@@ -5,10 +5,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatPrice } from '../../../utils/formatting';
 import { pluralizeReviews } from '../../../utils/pluralize';
+import { useConfirm } from '../../context/ModalContext';
 
 export function ProductCard({ product }) {
     const navigate = useNavigate();
     const { user } = useAuth();
+    const { showConfirm } = useConfirm();
 
     const discount = product.oldPrice
         ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -28,14 +30,27 @@ export function ProductCard({ product }) {
 
     const handleAddToCart = async (e) => {
         e.preventDefault();
-        if (!product.isInStock) return;
+        if (!product.isInStock) {
+            await showConfirm({
+                title: 'Товар недоступний',
+                message: "Вибачте, цей товар зараз недоступний",
+                confirmText: 'OK',
+                variant: 'info',
+                type: 'info',
+            });
+            return;
+        }
+        if (!user) {
+            navigate("account/authorization");
+            return;
+        }
 
         try {
             const newCount = await agent.post(`/cart?productId=${product.id}`);
             localStorage.setItem("cartCount", JSON.stringify(newCount.data));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (ex) {
-            console.error("Add to cart error:", ex);
+            console.error("Помилка додавання в кошик:", ex);
         }
     };
 
@@ -51,7 +66,7 @@ export function ProductCard({ product }) {
             setIsInComparison(response.data.includes(product.id));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (ex) {
-            console.error("Comparison error:", ex);
+            console.error("Помилка додавання до порівняння:", ex);
         }
     };
 
@@ -67,7 +82,7 @@ export function ProductCard({ product }) {
             setIsInWishlist(response.data.includes(product.id));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (ex) {
-            console.error("Wishlist error:", ex);
+            console.error("Помилка додавання до списку бажання:", ex);
         }
     };
 

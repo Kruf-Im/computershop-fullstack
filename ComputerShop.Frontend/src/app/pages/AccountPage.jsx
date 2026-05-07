@@ -6,6 +6,7 @@ import { AuthInput } from "../components/ui/AuthInput";
 import { PhoneInput } from "../components/ui/PhoneInput";
 import { Save, XCircle, ChevronRight, ChevronLeft, Menu, X } from "lucide-react";
 import { formatPrice, formatPhoneNumber, statusFormats, paymentFormats, deliveryFormats, formatTTN } from "../../utils/formatting";
+import { useConfirm } from "../context/ModalContext";
 
 function AccountPage() {
     const { logout } = useAuth();
@@ -16,7 +17,6 @@ function AccountPage() {
     const [page, setPage] = useState(1);
     const [expandedOrderId, setExpandedOrderId] = useState(null);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
     const [profileData, setProfileData] = useState({
         surname: "",
         name: "",
@@ -24,12 +24,13 @@ function AccountPage() {
         email: "",
         phoneNumber: ""
     });
-
     const [passwordData, setPasswordData] = useState({
         oldPassword: "",
         newPassword: "",
         passwordConfirm: ""
     });
+
+    const { showConfirm } = useConfirm();
 
     const fetchOrders = async () => {
         try {
@@ -127,11 +128,25 @@ function AccountPage() {
     };
 
     const handleCancelOrder = async (orderId) => {
-        if (!window.confirm("Ви впевнені, що хочете скасувати замовлення?")) return;
+        const isConfirmed = await showConfirm({
+            title: 'Скасування замовлення',
+            message: 'Ви впевнені, що хочете скасувати замовлення?',
+            confirmText: 'Скасувати',
+            cancelText: 'Ні',
+            type: 'confirm',
+            variant: 'danger'
+        });
+        if (!isConfirmed) return;
 
         try {
             await agent.delete(`/Order/${orderId}`);
-            alert("Замовлення скасовано");
+            await showConfirm({
+                title: 'Замовлення скасовано',
+                message: 'Ваше замовлення було успішно скасовано.',
+                confirmText: 'OK',
+                variant: 'info',
+                type: 'info',
+            });
             await fetchOrders(); 
         } catch (ex) {
             console.error("Помилка скасування замовлення", ex);

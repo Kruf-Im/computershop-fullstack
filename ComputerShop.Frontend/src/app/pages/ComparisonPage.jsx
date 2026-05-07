@@ -4,10 +4,13 @@ import agent from "../../api/axios";
 import { ShoppingCart, X, MessageCircle, Star } from "lucide-react";
 import { formatPrice } from '../../utils/formatting';
 import { pluralizeReviews } from '../../utils/pluralize';
+import { useConfirm } from '../context/ModalContext';
 
 function ComparisonPage() {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    const {showConfirm} = useConfirm();
 
     useEffect(() => {
         const fetchComparison = async () => {
@@ -34,21 +37,36 @@ function ComparisonPage() {
             localStorage.setItem("comparisonProducts", JSON.stringify(response.data));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (ex) {
-            alert("Помилка при видаленні");
-            console.error("Erroe removing comparison: ", ex);
+            await showConfirm({
+                title: 'Помилка',
+                message: "Помилка при видаленні",
+                confirmText: 'OK',
+                type: 'info',
+                variant: 'danger'
+            });
+            console.error("Error removing comparison: ", ex);
         }
     };
 
     const handleAddToCart = async (e, product) => {
         e.preventDefault();
-        if (!product.isInStock) return;
+        if (!product.isInStock) {
+            await showConfirm({
+                title: 'Товар недоступний',
+                message: "Вибачте, цей товар зараз недоступний",
+                confirmText: 'OK',
+                type: 'info',
+                variant: 'info'
+            });
+            return;
+        }
 
         try {
             const response = await agent.post(`/cart?productId=${product.id}`);
             localStorage.setItem("cartCount", JSON.stringify(response.data));
             window.dispatchEvent(new Event("storage_updated"));
         } catch (ex) {
-            console.error("Add to cart error:", ex);
+            console.error("Помилка додовання в кошик:", ex);
         }
     };
 
