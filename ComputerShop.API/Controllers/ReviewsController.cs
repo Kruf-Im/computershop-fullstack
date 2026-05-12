@@ -4,11 +4,13 @@ using ComputerShop.Core.Interfaces;
 using ComputerShop.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ComputerShop.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("fixed")]
 public class ReviewsController : ControllerBase
 {
     private readonly IReviewService _reviewService;

@@ -3,8 +3,10 @@ import { CheckCircle, XCircle, Trash2, Star, Clock, Filter, ChevronLeft, Chevron
 import agent from '../../../api/axios';
 import { Link } from 'react-router-dom';
 import { useConfirm } from '../../context/ModalContext';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function ReviewsAdminPage() {
+    usePageTitle("Адмін - Відгуки");
     const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [totalCount, setTotalCount] = useState(0);

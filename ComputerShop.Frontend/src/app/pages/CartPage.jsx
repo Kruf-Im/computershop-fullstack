@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import { Trash2, Minus, Plus } from "lucide-react";
 import agent from "../../api/axios";
 import { formatPrice } from '../../utils/formatting';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function CartPage() {
+    usePageTitle("Кошик");
+
     const [cart, setCart] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -119,10 +122,14 @@ function CartPage() {
                                     <div className="flex items-start gap-4 flex-1 min-w-0">
                                         <div className="size-20 md:size-24 shrink-0 bg-gray-50 rounded-xl p-2 border border-gray-100">
                                             <Link to={`/product/${item.id}`}>
-                                                <img 
-                                                    src={item.mainImage === "placeholder.jpg" ? "/placeholder.jpg" : item.mainImage} 
+                                                <img
+                                                    src={item.mainImage === "placeholder.jpg" ? "/placeholder.jpg" : item.mainImage}
                                                     alt={item.name}
-                                                    className="w-full h-full object-contain" 
+                                                    className="w-full h-full object-contain"
+                                                    onError={(e) => {
+                                                        e.target.onerror = null;
+                                                        e.target.src = "/placeholder.jpg";
+                                                    }}
                                                 />
                                             </Link>
                                         </div>
@@ -145,7 +152,7 @@ function CartPage() {
 
                                     <div className="flex items-center justify-between md:justify-end w-full md:w-auto gap-4 mt-2 md:mt-0">
                                         <div className="flex items-center border border-gray-200 rounded-xl bg-white overflow-hidden shrink-0">
-                                            <button 
+                                            <button
                                                 onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
                                                 className="p-2 md:p-3 hover:bg-gray-50 transition-colors text-gray-500 cursor-pointer active:bg-gray-100"
                                             >
@@ -154,7 +161,7 @@ function CartPage() {
                                             <div className="w-8 md:w-10 text-center font-bold text-sm md:text-base text-slate-900">
                                                 {item.quantity}
                                             </div>
-                                            <button 
+                                            <button
                                                 onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
                                                 className="p-2 md:p-3 hover:bg-gray-50 transition-colors text-gray-500 cursor-pointer active:bg-gray-100"
                                             >
@@ -163,10 +170,10 @@ function CartPage() {
                                         </div>
 
                                         <div className="text-lg md:text-xl font-bold text-slate-900 md:min-w-28 text-right truncate">
-                                            {formatPrice(item.totalItemPrice)}₴ 
+                                            {formatPrice(item.totalItemPrice)}₴
                                         </div>
 
-                                        <button 
+                                        <button
                                             onClick={() => handleRemove(item.id)}
                                             className="p-2.5 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer border border-gray-200 rounded-xl shrink-0"
                                         >

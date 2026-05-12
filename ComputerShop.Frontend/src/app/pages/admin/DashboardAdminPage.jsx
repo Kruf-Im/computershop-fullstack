@@ -3,8 +3,10 @@ import agent from '../../../api/axios';
 import { formatPrice } from '../../../utils/formatting';
 import { DollarSign, ShoppingCart, TrendingUp, Package } from 'lucide-react';
 import { ResponsiveContainer, ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function DashboardAdminPage() {
+    usePageTitle("Адмін - Головна");
     const [data, setData] = useState({ revenue: 0, sales: 0, averageSaleRevenue: 0, products: 0 });
     const [chartData, setChartData] = useState([]);
     const [loading, setLoading] = useState(true);

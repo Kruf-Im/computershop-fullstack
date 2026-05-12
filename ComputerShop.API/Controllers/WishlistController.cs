@@ -3,11 +3,13 @@ using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ComputerShop.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("fixed")]
 public class WishlistController : ControllerBase
 {
     private readonly IWishlistService _wishlistService;

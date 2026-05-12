@@ -110,13 +110,13 @@ public class ProductService : IProductService
             "rating" => orderedQuery
                 .ThenByDescending(p => p.Reviews.Where(r => r.IsApproved)
                     .Average(r => (double?)r.Rating) ?? 0)
-                .ThenByDescending(p=> p.Reviews.Count),
+                .ThenByDescending(p=> p.Reviews.Count(r => r.IsApproved)),
             "top_sales" => orderedQuery.ThenByDescending(p => p.OrderProducts
                 .Where(oi=> oi.Order.Status == OrderStatus.Completed)
                 .Sum(oi => oi.Quantity)),
             "trending" => orderedQuery.ThenByDescending(p => p.CartItems.Count),
             "newest" => orderedQuery.ThenByDescending(p => p.Id),
-            _ => orderedQuery.ThenBy(p => p.Price)
+            _ => orderedQuery.ThenByDescending(p => p.Id)
         };
         
         var totalCount = await productQuery.CountAsync();

@@ -95,6 +95,10 @@ export function ProductCard({ product }) {
                             src={imageUrl}
                             alt={product.name}
                             className="w-full h-full object-contain p-2 md:p-4"
+                            onError={(e) => {
+                                e.target.onerror = null;
+                                e.target.src = "/placeholder.jpg";
+                            }}
                         />
                     </Link>
 

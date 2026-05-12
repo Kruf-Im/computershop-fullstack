@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { ProductRow } from "../components/ui/ProductRow";
 import agent from "../../api/axios";
+import {usePageTitle} from "../hooks/usePageTitle";
 
 function HomePage() {
+    usePageTitle("Головна");
+    
     const [products, setProducts] = useState([]);
     const [viewedHistory, setViewedHistory] = useState([]);
     const [loading, setLoading] = useState(true);

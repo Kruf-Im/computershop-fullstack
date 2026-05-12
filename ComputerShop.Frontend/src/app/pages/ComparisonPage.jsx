@@ -5,12 +5,15 @@ import { ShoppingCart, X, MessageCircle, Star } from "lucide-react";
 import { formatPrice } from '../../utils/formatting';
 import { pluralizeReviews } from '../../utils/pluralize';
 import { useConfirm } from '../context/ModalContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function ComparisonPage() {
+    usePageTitle("Порівняння товарів");
+
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const {showConfirm} = useConfirm();
+    const { showConfirm } = useConfirm();
 
     useEffect(() => {
         const fetchComparison = async () => {
@@ -70,7 +73,7 @@ function ComparisonPage() {
         }
     };
 
-    if(loading){
+    if (loading) {
         return (
             <div className="w-full min-h-screen bg-slate-50 flex items-center justify-center pb-16">
                 <svg className="w-12 h-12 text-gray-300 animate-spin" viewBox="0 0 64 64" fill="none"
@@ -126,20 +129,24 @@ function ComparisonPage() {
                                 </td>
                                 {products.map(product => (
                                     <td key={product.id} className="p-4 border-r border-gray-200 relative group h-full">
-                                        <button 
+                                        <button
                                             onClick={() => handleRemove(product.id)}
                                             className="absolute top-2 right-2 p-1 text-gray-300 hover:text-red-500 z-10 opacity-0 group-hover:opacity-100 transition-opacity"
                                         >
                                             <X className="size-5" />
                                         </button>
-                                        
+
                                         <div className="flex flex-col h-[400px]">
                                             <div className="h-48 flex items-center justify-center p-2 mb-4 shrink-0">
                                                 <Link to={`/product/${product.id}`} className="h-48 flex items-center justify-center p-2 mb-4 shrink-0">
-                                                    <img 
-                                                        src={product.mainImage === "placeholder.jpg" ? "/placeholder.jpg" : product.mainImage} 
-                                                        className="w-full h-full object-contain p-4" 
-                                                        alt={product.name} 
+                                                    <img
+                                                        src={product.mainImage === "placeholder.jpg" ? "/placeholder.jpg" : product.mainImage}
+                                                        className="w-full h-full object-contain p-4"
+                                                        alt={product.name}
+                                                        onError={(e) => {
+                                                            e.target.onerror = null;
+                                                            e.target.src = "/placeholder.jpg";
+                                                        }}
                                                     />
                                                 </Link>
                                             </div>
@@ -147,7 +154,7 @@ function ComparisonPage() {
                                             <div className="flex-grow">
                                                 <Link to={`/product/${product.id}`} className="flex-grow">
                                                     <h3 className="text-[13px] font-bold text-slate-900 leading-snug mb-2 line-clamp-3 overflow-hidden text-ellipsis">
-                                                    {product.name}
+                                                        {product.name}
                                                     </h3>
                                                 </Link>
                                             </div>

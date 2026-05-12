@@ -3,8 +3,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import agent from '../../../api/axios';
 import { Save, Plus, Trash2, ImageIcon, Package, Tag, List, Layers, ChevronLeft, X } from 'lucide-react';
 import { useConfirm } from '../../context/ModalContext';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function ProductCreateAdminPage() {
+    usePageTitle("Адмін - Додати товар");
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState([]);

@@ -7,8 +7,11 @@ import { PhoneInput } from "../components/ui/PhoneInput";
 import { Save, XCircle, ChevronRight, ChevronLeft, Menu, X } from "lucide-react";
 import { formatPrice, formatPhoneNumber, statusFormats, paymentFormats, deliveryFormats, formatTTN } from "../../utils/formatting";
 import { useConfirm } from "../context/ModalContext";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 function AccountPage() {
+    usePageTitle("Особистий кабінет");
+
     const { logout } = useAuth();
     const [activeTab, setActiveTab] = useState("profile");
     const [message, setMessage] = useState({ type: "", text: "" });
@@ -306,7 +309,7 @@ function AccountPage() {
                                                     onClick={() => setExpandedOrderId(expandedOrderId === order.orderId ? null : order.orderId)}
                                                 >
                                                     <div className="flex flex-col gap-1">
-                                                        <span className="text-xs md:text-sm text-gray-500 font-medium">№ {order.orderId} від {new Date(order.createdAt).toLocaleDateString("uk-UA")}</span>
+                                                        <span className="text-xs md:text-sm text-gray-500 font-medium">№ {order.orderId} від {new Date(order.createdAt + (order.createdAt.endsWith('Z') ? '' : 'Z')).toLocaleString("uk-UA")}</span>
                                                         <div className="flex flex-wrap items-center gap-2 mt-1 md:mt-0">
                                                             <span className={`px-2 md:px-3 py-0.5 md:py-1 rounded-full text-[10px] md:text-xs font-bold uppercase ${statusFormats[order.status]?.classes}`}>
                                                                 {statusFormats[order.status]?.label || order.status}

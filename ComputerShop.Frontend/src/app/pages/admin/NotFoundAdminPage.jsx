@@ -1,5 +1,7 @@
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 function NotFoundAdminPage() {
+    usePageTitle("Адмін - Сторінку не знайдено");
     return (
         <div className="p-4">
             <div className="text-center">

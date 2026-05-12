@@ -5,8 +5,10 @@ import qs from 'qs'
 import { ProductCard } from '../components/ui/ProductCard'
 import { ChevronRight, SlidersHorizontal, ChevronDown, ChevronUp, Check, RotateCcw, X } from 'lucide-react'
 import { pluralizeProducts } from '../../utils/pluralize'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 function SearchPage() {
+    usePageTitle("Пошук товарів");
     const [searchParams, setSearchParams] = useSearchParams();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);

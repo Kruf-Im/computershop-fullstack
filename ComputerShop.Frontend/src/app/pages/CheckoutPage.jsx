@@ -7,9 +7,12 @@ import { useAuth } from "../context/AuthContext";
 import { formatPrice } from '../../utils/formatting';
 import { PhoneInput } from "../components/ui/PhoneInput";
 import { useConfirm } from '../context/ModalContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 
 function CheckoutPage() {
+    usePageTitle("Оформлення замовлення");
+
     const navigate = useNavigate();
     const { user } = useAuth();
     const [cart, setCart] = useState(null);

@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Phone, Send, Mail, Clock, MapPin } from "lucide-react";
+import { usePageTitle } from "../hooks/usePageTitle";
 function ContactsPage(){
+    usePageTitle("Контакти");
     return(
         <div className="w-full min-h-screen bg-slate-50 pb-16">
             <div className="container mx-auto px-6 py-8">

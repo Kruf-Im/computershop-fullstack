@@ -5,8 +5,10 @@ import { formatPrice } from '../../../utils/formatting';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Save, Search } from 'lucide-react';
 import { pluralizeReviews } from '../../../utils/pluralize';
 import { useConfirm } from '../../context/ModalContext';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function ProductsAdminPage() {
+    usePageTitle("Адмін - Товари");
     const [productsData, setProductsData] = useState({ items: [], totalPages: 0, totalCount: 0 });
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -67,7 +69,7 @@ export default function ProductsAdminPage() {
             return;
         setErrors(prev => ({ ...prev, [productId]: null }));
         const newStock = editStockData[productId]?.stock;
-        if (newStock === undefined) 
+        if (newStock === undefined)
             return;
 
         try {
@@ -80,7 +82,7 @@ export default function ProductsAdminPage() {
     };
 
     const handleUpdateDiscount = async (productId, priceValue) => {
-        if (priceValue === undefined) 
+        if (priceValue === undefined)
             return;
 
         const isConfirmed = await showConfirm({
@@ -117,7 +119,7 @@ export default function ProductsAdminPage() {
             confirmText: 'Видалити',
             variant: 'danger'
         });
-        if (!isConfirmed) 
+        if (!isConfirmed)
             return;
         try {
             await agent.delete(`/product/${id}`);
@@ -169,7 +171,7 @@ export default function ProductsAdminPage() {
         <div className="space-y-4 md:space-y-6">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <h1 className="text-2xl md:text-3xl font-black text-slate-900">Управління товарами</h1>
-                
+
                 <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-3 w-full xl:w-auto">
                     <div className="relative w-full xl:w-72 shrink-0">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -190,7 +192,7 @@ export default function ProductsAdminPage() {
                     >
                         <Plus size={20} /> Додати товар
                     </Link>
-                    
+
                     <div className="flex bg-gray-200/50 p-1 rounded-xl shadow-inner overflow-x-auto hide-scrollbar w-full sm:w-auto">
                         {filterButtons.map((t) => (
                             <button
@@ -230,6 +232,10 @@ export default function ProductsAdminPage() {
                                             src={product.mainImage || "/placeholder.jpg"}
                                             alt=""
                                             className="w-full h-full object-contain"
+                                            onError={(e) => {
+                                                e.target.onerror = null;
+                                                e.target.src = "/placeholder.jpg";
+                                            }}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1 min-w-0">

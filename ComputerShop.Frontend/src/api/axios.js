@@ -1,6 +1,6 @@
 import axios from "axios";
 const agent = axios.create({
-    baseURL: "https://localhost:7299/api",
+    baseURL: "/api",
 });
 
 agent.interceptors.request.use(config=>{

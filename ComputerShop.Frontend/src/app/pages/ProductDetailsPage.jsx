@@ -7,12 +7,14 @@ import { ChevronLeft, ChevronRight, Heart, MessageCircle, Scale, Star } from 'lu
 import { useAuth } from '../context/AuthContext';
 import ReviewsSection from '../components/ReviewsSection';
 import { useConfirm } from '../context/ModalContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function ProductDetailsPage() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
     const [product, setProduct] = useState(null);
+    usePageTitle(product ? product.name : "");
     const [loading, setLoading] = useState(true);
     const [activeImg, setActiveImg] = useState(0);
     const [isInComparison, setIsInComparison] = useState(false);
@@ -81,7 +83,7 @@ function ProductDetailsPage() {
 
     const handleAddToComparison = async (e) => {
         e.preventDefault();
-        if (!user) 
+        if (!user)
             return navigate("/account/authorization");
         try {
             const response = await agent.post(`/comparison/${product.id}`);
@@ -95,7 +97,7 @@ function ProductDetailsPage() {
 
     const handleAddToWishlist = async (e) => {
         e.preventDefault();
-        if (!user) 
+        if (!user)
             return navigate("/account/authorization");
         try {
             const response = await agent.post(`/wishlist/${product.id}`);
@@ -155,6 +157,10 @@ function ProductDetailsPage() {
                                     : product.imageURLs[activeImg]}
                                 alt={product.name}
                                 className="max-h-full object-contain p-2"
+                                onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.src = "/placeholder.jpg";
+                                }}
                             />
 
                             <div className="absolute top-2 right-2 flex flex-col gap-2 z-20 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
@@ -200,7 +206,14 @@ function ProductDetailsPage() {
                             {product.imageURLs.map((img, index) => (
                                 <div key={index} onClick={() => setActiveImg(index)} className={`size-12 md:size-16 rounded-lg p-1 flex-shrink-0 cursor-pointer hover:border-blue-500 transition-all 
                                     ${index === activeImg ? "border-2 md:border-4 border-blue-500" : "border"}`}>
-                                    <img src={img === "placeholder.jpg" ? "/placeholder.jpg" : img} className="w-full h-full object-contain" />
+                                    <img
+                                        src={img === "placeholder.jpg" ? "/placeholder.jpg" : img}
+                                        className="w-full h-full object-contain"
+                                        onError={(e) => {
+                                            e.target.onerror = null;
+                                            e.target.src = "/placeholder.jpg";
+                                        }}
+                                    />
                                 </div>
                             ))}
                         </div>

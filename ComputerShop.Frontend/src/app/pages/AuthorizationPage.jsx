@@ -4,8 +4,11 @@ import { AuthInput } from '../components/ui/AuthInput';
 import { useAuth } from '../context/AuthContext';
 import agent from '../../api/axios';
 import { PhoneInput } from '../components/ui/PhoneInput';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function AuthorizationPage() {
+    usePageTitle("Авторизація")
+
     const navigate = useNavigate();
     const [authMode, setAuthMode] = useState('login');
     const [fieldErrors, setFieldErrors] = useState({});

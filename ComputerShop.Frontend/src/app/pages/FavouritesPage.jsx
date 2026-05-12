@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link } from "react-router-dom";
 import { ProductGrid } from "../components/ui/ProductGrid";
 import agent from "../../api/axios";
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function FavouritesPage() {
+    usePageTitle("Список бажань");
+
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
 
