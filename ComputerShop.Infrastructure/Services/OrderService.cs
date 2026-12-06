@@ -5,6 +5,7 @@ using ComputerShop.Core.DTOs.Order;
 using ComputerShop.Core.Enums;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
+using ComputerShop.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ComputerShop.Infrastructure.Services;
@@ -15,9 +16,9 @@ public class OrderService : IOrderService
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
-    private readonly DbContext _dbContext;
+    private readonly ComputerShopDb _dbContext;
     public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, 
-        IProductRepository productRepository, IMapper mapper, DbContext dbContext)
+        IProductRepository productRepository, IMapper mapper, ComputerShopDb dbContext)
     {
         _orderRepository = orderRepository;
         _cartRepository = cartRepository;
