@@ -44,6 +44,7 @@ builder.Services.AddScoped<IStatsService, StatsService>();
 builder.Services.AddAutoMapper(cfg => 
 {
     cfg.AddProfile<ProductProfile>();
+    cfg.AddProfile<OrderProfile>();
 });
 
 builder.Services.AddHttpClient<INovaPoshtaService, NovaPoshtaService>(c => 

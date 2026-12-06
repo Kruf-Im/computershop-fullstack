@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.DTOs.Order;
 using ComputerShop.Core.Enums;
@@ -12,80 +14,32 @@ public class OrderService : IOrderService
     private readonly IOrderRepository _orderRepository;
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
-    public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, IProductRepository productRepository)
+    private readonly IMapper _mapper;
+    public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, IProductRepository productRepository, IMapper mapper)
     {
         _orderRepository = orderRepository;
         _cartRepository = cartRepository;
         _productRepository = productRepository;
+        _mapper = mapper;
     }
 
     public async Task<PagedResponseDto<OrderResponseDto>> GetUserOrdersAsync(int userId, OrderFilterDto filter)
     {
-        var query = _orderRepository.GetQueryable()
-            .Where(x => x.UserId == userId);
-        if (filter.Status.HasValue)
-        {
-            query = query.Where(x => x.Status == filter.Status.Value);
-        }
-
-        query = filter.SortOrder switch
-        {
-            "asc" => query.OrderBy(x => x.CreatedAt),
-            "desc" => query.OrderByDescending(x => x.CreatedAt),
-            _ => query.OrderByDescending(x => x.CreatedAt)
-        };
-        int totalCount = await query.CountAsync();
-        int totalPages = (int)Math.Ceiling(totalCount / (decimal)filter.PageSize);
-        
-        var orders = await query
-            .Include(x => x.OrderItems)
-                .ThenInclude(x => x.Product)
-                    .ThenInclude(p => p.MainImage)
-            .Skip((filter.PageNumber-1) * filter.PageSize)
-            .Take(filter.PageSize)
-            .ToListAsync();
-
-        var response = orders.Select(o => new OrderResponseDto
-        {
-            OrderId = o.Id,
-            RecepientName = $"{o.Surname} {o.Name} {o.Patronymic ?? ""}",
-            RecepientPhone = o.Phone,
-            TotalPrice = o.TotalPrice,
-            Status = o.Status.ToString(),
-            PaymentMethod = o.PaymentMethod.ToString(),
-            DeliveryMethod = o.DeliveryMethod.ToString(),
-            DeliveryAddress = o.DeliveryMethod == DeliveryMethod.Courier 
-                ? $"{o.CityName}, {o.StreetName}, буд. {o.House}" 
-                : $"{o.CityName}, {o.WarehouseName}",
-            CreatedAt = o.CreatedAt,
-            TrackingNumber = o.TrackingNumber,
-            Items = o.OrderItems.Select(oi => new OrderItemResponseDto()
-            {
-                Id = oi.ProductId,
-                Name = oi.Product.Name,
-                ImageUrl = oi.Product.MainImage.ImageUrl,
-                Price = oi.Price,
-                Quantity = oi.Quantity,
-                ItemTotal = oi.Price * oi.Quantity
-            }).ToList()
-        }).ToList();
-        return new PagedResponseDto<OrderResponseDto>
-        {
-            Items = response,
-            TotalCount = totalCount,
-            TotalPages = totalPages,
-            CurrentPage = filter.PageNumber,
-        };
+        return await GetPagedOrdersAsync(_orderRepository.GetQueryable().Where(x=>x.UserId == userId), filter);
     }
 
     public async Task<PagedResponseDto<OrderResponseDto>> GetAllOrdersAsync(OrderFilterDto filter)
     {
-        var query = _orderRepository.GetQueryable();
+        return await GetPagedOrdersAsync(_orderRepository.GetQueryable(), filter);
+    }
+
+    public async Task<PagedResponseDto<OrderResponseDto>> GetPagedOrdersAsync(IQueryable<Order> query,
+        OrderFilterDto filter)
+    {
         if (filter.Status.HasValue)
         {
             query = query.Where(x => x.Status == filter.Status.Value);
         }
-
         query = filter.SortOrder switch
         {
             "asc" => query.OrderBy(x => x.CreatedAt),
@@ -94,42 +48,14 @@ public class OrderService : IOrderService
         };
         int totalCount = await query.CountAsync();
         int totalPages = (int)Math.Ceiling(totalCount / (decimal)filter.PageSize);
-        
-        var orders = await query
-            .Include(x => x.OrderItems)
-                .ThenInclude(x => x.Product)
-                    .ThenInclude(p => p.MainImage)
-            .Skip((filter.PageNumber-1) * filter.PageSize)
+        var items = await query
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
             .Take(filter.PageSize)
+            .ProjectTo<OrderResponseDto>(_mapper.ConfigurationProvider)
             .ToListAsync();
-
-        var response = orders.Select(o => new OrderResponseDto
-        {
-            OrderId = o.Id,
-            RecepientName = $"{o.Surname} {o.Name} {o.Patronymic ?? ""}",
-            RecepientPhone = o.Phone,
-            TotalPrice = o.TotalPrice,
-            Status = o.Status.ToString(),
-            PaymentMethod = o.PaymentMethod.ToString(),
-            DeliveryMethod = o.DeliveryMethod.ToString(),
-            DeliveryAddress = o.DeliveryMethod == DeliveryMethod.Courier 
-                ? $"{o.CityName}, {o.StreetName}, буд. {o.House}" 
-                : $"{o.CityName}, {o.WarehouseName}",
-            CreatedAt = o.CreatedAt,
-            TrackingNumber = o.TrackingNumber,
-            Items = o.OrderItems.Select(oi => new OrderItemResponseDto()
-            {
-                Id = oi.ProductId,
-                Name = oi.Product.Name,
-                ImageUrl = oi.Product.MainImage.ImageUrl,
-                Price = oi.Price,
-                Quantity = oi.Quantity,
-                ItemTotal = oi.Price * oi.Quantity
-            }).ToList()
-        }).ToList();
         return new PagedResponseDto<OrderResponseDto>
         {
-            Items = response,
+            Items = items,
             TotalCount = totalCount,
             TotalPages = totalPages,
             CurrentPage = filter.PageNumber,
@@ -168,32 +94,14 @@ public class OrderService : IOrderService
             throw new Exception(string.Join(" ", validationErrors));
         }
 
-        var order = new Order
+        var order = _mapper.Map<Order>(dto);
+        order.UserId = userId;
+        order.OrderItems = cart.Items.Select(c => new OrderProduct
         {
-            UserId = userId,
-            CreatedAt = DateTime.UtcNow,
-            Status = OrderStatus.Packing,
-            DeliveryMethod = dto.DeliveryMethod,
-            PaymentMethod = dto.PaymentMethod,
-            CityRef = dto.CityRef,
-            CityName = dto.CityName,
-            WarehouseRef = dto.WarehouseRef,
-            WarehouseName = dto.WarehouseName ?? "",
-            StreetRef = dto.StreetRef,
-            StreetName = dto.StreetName,
-            House = dto.House,
-            Name = dto.Name,
-            Surname = dto.Surname,
-            Patronymic = dto.Patronymic,
-            Phone = dto.Phone,
-            OrderItems = cart.Items.Select(c => new OrderProduct
-            {
-                ProductId = c.ProductId,
-                Quantity = c.Quantity,
-                Price = c.Product.Price
-            }).ToList()
-        };
-
+            ProductId = c.ProductId,
+            Quantity = c.Quantity,
+            Price = c.Product.Price
+        }).ToList();
         order.TotalPrice = order.OrderItems.Sum(x => x.Price * x.Quantity);
 
         foreach (var item in cart.Items)
