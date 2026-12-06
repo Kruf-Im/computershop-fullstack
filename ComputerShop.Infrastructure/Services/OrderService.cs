@@ -75,26 +75,19 @@ public class OrderService : IOrderService
         }
 
         var validationErrors = new List<string>();
-        bool cartUpdated = false;
-
         foreach (var item in cart.Items)
         {
             if (item.Quantity > item.Product.Stock)
             {
                 validationErrors.Add($"Товару '{item.Product.Name}' недостатньо на складі. Доступно: {item.Product.Stock} шт.");
-                
                 item.Quantity = item.Product.Stock;
-                cartUpdated = true;
             }
         }
         if (validationErrors.Any())
         {
-            if (cartUpdated)
-            {
-                cart.Items.RemoveAll(x => x.Quantity <= 0);
-                await _cartRepository.UpdateAsync(cart);
-                await transaction.CommitAsync();
-            }
+            cart.Items.RemoveAll(x => x.Quantity <= 0); 
+            await _cartRepository.UpdateAsync(cart);
+            await transaction.CommitAsync();
             
             throw new Exception(string.Join(" ", validationErrors));
         }
