@@ -40,10 +40,9 @@ public class ProductService : IProductService
 
     public async Task<PagedProductResponseDto> GetFilteredProductsAsync(ProductFilterDto filter)
     {
-        var baseQuery = _productRepository.GetQueryable()
+        var filterOptionsQuery  = _productRepository.GetQueryable()
             .Where(p => !p.IsDeleted)
             .AsNoTracking();
-        var filterOptionsQuery = baseQuery;
         
         if (filter.CategoryId.HasValue)
         {
