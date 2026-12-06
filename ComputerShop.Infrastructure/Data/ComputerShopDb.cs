@@ -40,9 +40,16 @@ public class ComputerShopDb : DbContext
         modelBuilder.Entity<Product>()
             .Property(p => p.Price)
             .HasConversion<double>();
+        modelBuilder.Entity<Product>()
+            .ToTable(t => t.HasCheckConstraint("CK_Product_Stock", "Stock >= 0"));
         modelBuilder.Entity<OrderProduct>()
             .Property(op => op.Price)
             .HasConversion<double>();
+        modelBuilder.Entity<OrderProduct>()
+            .HasOne(op => op.Product)
+            .WithMany()
+            .HasForeignKey(op => op.ProductId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ProductImage>()
             .HasOne(pi => pi.Product)
             .WithMany(p => p.Images)
@@ -80,6 +87,9 @@ public class ComputerShopDb : DbContext
             .WithMany(u => u.Orders)
             .HasForeignKey(o => o.UserId)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Order>()
+            .Property(o => o.TotalPrice)
+            .HasConversion<double>();
         modelBuilder.Entity<Order>()
             .HasIndex(o => o.TrackingNumber)
             .IsUnique()
