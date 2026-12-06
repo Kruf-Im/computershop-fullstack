@@ -15,12 +15,15 @@ public class OrderService : IOrderService
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
-    public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, IProductRepository productRepository, IMapper mapper)
+    private readonly DbContext _dbContext;
+    public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, 
+        IProductRepository productRepository, IMapper mapper, DbContext dbContext)
     {
         _orderRepository = orderRepository;
         _cartRepository = cartRepository;
         _productRepository = productRepository;
         _mapper = mapper;
+        _dbContext = dbContext;
     }
 
     public async Task<PagedResponseDto<OrderResponseDto>> GetUserOrdersAsync(int userId, OrderFilterDto filter)
@@ -64,6 +67,7 @@ public class OrderService : IOrderService
 
     public async Task CreateOrderAsync(int userId, OrderCreateDto dto)
     {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
         var cart = await _cartRepository.FindCartByUserId(userId);
         if (cart == null || !cart.Items.Any())
         {
@@ -89,6 +93,7 @@ public class OrderService : IOrderService
             {
                 cart.Items.RemoveAll(x => x.Quantity <= 0);
                 await _cartRepository.UpdateAsync(cart);
+                await transaction.CommitAsync();
             }
             
             throw new Exception(string.Join(" ", validationErrors));
@@ -114,6 +119,7 @@ public class OrderService : IOrderService
         
         cart.Items.Clear();
         await _cartRepository.UpdateAsync(cart);
+        await transaction.CommitAsync();
     }
 
     public async Task UpdateOrderStatusAsync(int orderId, OrderStatusUpdateDto dto)
