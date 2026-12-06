@@ -13,12 +13,15 @@ dist/
 build/
 .env
 .env.local
+ComputerShop.API/wwwroot/
 
 # JetBrains / Rider
 .idea/
 riderModule.iml
 /_ReSharper.Caches/
 *.sln.iml
+*.DotSettings.user
+*.sqlite
 
 # OS files
 .DS_Store
