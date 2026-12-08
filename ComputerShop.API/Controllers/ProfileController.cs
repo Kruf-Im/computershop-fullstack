@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -22,16 +23,8 @@ public class ProfileController : ControllerBase
     [Authorize]
     public async Task<ActionResult<UserResponseDto>> GetProfileInfo()
     {
-        int userId = GetUserId();
-        try
-        {
-            var user = await _userService.GetUserAsync(userId);
-            return Ok(user);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var user = await _userService.GetUserAsync(User.GetUserId());
+        return Ok(user);
     }
 
     [HttpGet("all")]
@@ -46,54 +39,24 @@ public class ProfileController : ControllerBase
     [Authorize]
     public async Task<IActionResult> ChangePassword(UserChangePasswordDTO userChangePasswordDTO)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _userService.ChangePasswordAsync(userId, userChangePasswordDTO);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _userService.ChangePasswordAsync(User.GetUserId(), userChangePasswordDTO); 
+        return Ok();
     }
     
     [HttpPut("{id}/password")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ChangePasswordAdmin(int id, string password)
     {
-        try
-        {
-            await _userService.ChangePasswordAsync(id, password);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _userService.ChangePasswordAsync(id, password);
+        return Ok();
     }
 
     [HttpPut]
     [Authorize]
     public async Task<IActionResult> EditUser(UserUpdateDTO userUpdateDTO)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _userService.UpdateUserAsync(userId, userUpdateDTO);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _userService.UpdateUserAsync(User.GetUserId(), userUpdateDTO);
+        return Ok();
     }
 
-    private int GetUserId()
-    {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
-        if (claim == null)
-            throw new Exception("Unauthorized");
-        return int.Parse(claim.Value);
-    }
 }
