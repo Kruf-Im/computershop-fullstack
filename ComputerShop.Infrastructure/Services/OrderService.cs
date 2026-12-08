@@ -3,6 +3,7 @@ using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.DTOs.Order;
 using ComputerShop.Core.Enums;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using ComputerShop.Infrastructure.Data;
@@ -72,7 +73,7 @@ public class OrderService : IOrderService
         var cart = await _cartRepository.FindCartByUserId(userId);
         if (cart == null || !cart.Items.Any())
         {
-            throw new Exception("Ваш кошик порожній");
+            throw new EmptyCartException("Your cart is empty");
         }
 
         var validationErrors = new List<string>();
@@ -80,7 +81,7 @@ public class OrderService : IOrderService
         {
             if (item.Quantity > item.Product.Stock)
             {
-                validationErrors.Add($"Товару '{item.Product.Name}' недостатньо на складі. Доступно: {item.Product.Stock} шт.");
+                validationErrors.Add($"'{item.Product.Name}' not enough in stock. Available: {item.Product.Stock} units");
                 item.Quantity = item.Product.Stock;
             }
         }
@@ -90,7 +91,7 @@ public class OrderService : IOrderService
             await _cartRepository.UpdateAsync(cart);
             await transaction.CommitAsync();
             
-            throw new Exception(string.Join(" ", validationErrors));
+            throw new OutOfStockException(string.Join(" ", validationErrors));
         }
 
         var order = _mapper.Map<Order>(dto);
@@ -124,7 +125,7 @@ public class OrderService : IOrderService
             .FirstOrDefaultAsync(o => o.Id == orderId);
 
         if (order == null)
-            throw new Exception("Замовлення не знайдено");
+            throw new NotFoundException("Order not found");
             
         if (order.Status == dto.Status)
             return;
@@ -132,7 +133,7 @@ public class OrderService : IOrderService
         if (dto.Status == OrderStatus.Shipping || dto.Status == OrderStatus.Delivered || dto.Status == OrderStatus.Completed)
         {
             if (string.IsNullOrWhiteSpace(dto.TrackingNumber) && string.IsNullOrWhiteSpace(order.TrackingNumber))
-                throw new Exception("Будь ласка, введіть ТТН для зміни статусу");
+                throw new InvalidOrderStateException("Please, input TTN first");
 
             if (!string.IsNullOrWhiteSpace(dto.TrackingNumber))
             {
@@ -141,7 +142,7 @@ public class OrderService : IOrderService
                     .AnyAsync(o => o.TrackingNumber == ttn && o.Id != orderId);
 
                 if (exists)
-                    throw new Exception("Цей номер ТТН вже присвоєно іншому замовленню!");
+                    throw new ConflictException("TTN already assigned to another order");
 
                 order.TrackingNumber = ttn;
             }
@@ -172,9 +173,9 @@ public class OrderService : IOrderService
                 .ThenInclude(oi => oi.Product)
             .FirstOrDefaultAsync(o => o.Id == orderId);
         if (order == null || order.UserId != userId)
-            throw new Exception("Замовлення не знайдено");
+            throw new NotFoundException("Order not found");
         if (order.Status != OrderStatus.Packing)
-            throw new Exception("Замовлення неможна скасувати якщо його вже відправили");
+            throw new InvalidOrderStateException("Order can't be cancelled if it was already shipped");
         await ReturnOrderStock(order);
         order.Status = OrderStatus.Cancelled;
         await _orderRepository.UpdateAsync(order);
@@ -195,13 +196,13 @@ public class OrderService : IOrderService
         {
             if (item.Product.Stock < item.Quantity)
             {
-                errors.Add($"Недостатньо товару '{item.Product.Name}' на складі. Доступно: {item.Product.Stock} шт., потрібно: {item.Quantity} шт.");
+                errors.Add($"'{item.Product.Name}' not enough in stock. Available: {item.Product.Stock} units, required: {item.Quantity} units.");
             }
         }
 
         if (errors.Any())
         {
-            throw new Exception(string.Join(" ", errors));
+            throw new OutOfStockException(string.Join(" ", errors));
         }
 
         foreach (var item in order.OrderItems)

@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -50,7 +51,7 @@ public class CategoryService : ICategoryService
     {
         var category = await _categoryRepository.GetByIdAsync(dto.Id);
         if (category == null) 
-            throw new Exception("Категорію не знайдено");
+            throw new NotFoundException("Category not found");
         
         category.Name = dto.Name;
         category.ParentCategoryId = dto.ParentCategoryId == 0 ? null : dto.ParentCategoryId;
@@ -140,7 +141,7 @@ public class CategoryService : ICategoryService
     {
         var category = await _categoryRepository.GetDetailedByIdAsync(id);
         if (category == null)
-            throw new KeyNotFoundException($"Категорія з id {id} не існує.");
+            throw new NotFoundException($"Category with id {id} not found");
         return category.SpecificationKeys.Select(sk => new SpecificationResponseDto()
         {
             Id = sk.Id,

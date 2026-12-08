@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +63,7 @@ public class ReviewService : IReviewService
     {
         if (await ReviewExistsAsync(reviewDTO.ProductId, userId))
         {
-            throw new Exception("Review already exists");
+            throw new ConflictException("Review already exists");
         }
         var review = new Review
         {
@@ -81,7 +82,7 @@ public class ReviewService : IReviewService
         var review = await _reviewRepository.GetByIdAsync(id);
         if (review == null)
         {
-            throw new Exception("Review not found");
+            throw new NotFoundException("Review not found");
         }
         review.IsApproved = isApproved;
         await _reviewRepository.UpdateAsync(review);
@@ -92,12 +93,12 @@ public class ReviewService : IReviewService
         var review = await _reviewRepository.GetByIdAsync(reviewId);
         if (review == null)
         {
-            throw new Exception("Review not found");
+            throw new NotFoundException("Review not found");
         }
 
         if (review.UserId != userId)
         {
-            throw new Exception("Unauthorized");
+            throw new IncorrectCredentialsException("User is unauthorized");
         }
         review.Message = updateDTO.Message;
         review.Rating = updateDTO.Rating;
@@ -110,10 +111,10 @@ public class ReviewService : IReviewService
         var review = await _reviewRepository.GetByIdAsync(reviewId);
         if (review == null)
         {
-            throw new Exception("Review not found");
+            throw new NotFoundException("Review not found");
         }
         if (!admin && review.UserId != userId)
-            throw new UnauthorizedAccessException("Ви не можете видалити чужий відгук");
+            throw new IncorrectCredentialsException("You cannot delete this review");
         
         await _reviewRepository.DeleteAsync(review);
     }

@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +63,7 @@ public class ComparisonService : IComparisonService
         {
             if (!await _productRepository.GetQueryable().AnyAsync(p=>p.Id == productId && !p.IsDeleted))
             {
-                throw new KeyNotFoundException($"Product with id {productId} not found");
+                throw new NotFoundException($"Product with id {productId} not found");
             }
         
             var currentItems = await _comparisonRepository.GetQueryable()

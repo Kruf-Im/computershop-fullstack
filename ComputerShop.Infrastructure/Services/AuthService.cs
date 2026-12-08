@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Enums;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.Extensions.Configuration;
@@ -34,7 +35,7 @@ public class AuthService : IAuthService
         }
         if (user == null || !BCrypt.Net.BCrypt.Verify(loginDTO.Password, user.PasswordHash))
         {
-            throw new Exception("Невірний логін або пароль");
+            throw new IncorrectCredentialsException("Incorrect username or password");
         }
         string token = CreateToken(user);
         return new UserResponseDto
@@ -51,9 +52,9 @@ public class AuthService : IAuthService
     public async Task<UserResponseDto> RegisterAsync(UserRegisterDTO registerDTO)
     {
         if (await _repository.GetByEmailAsync(registerDTO.Email) != null)
-            throw new Exception("Електронну пошту зайнято");
+            throw new ConflictException("Email taken");
         if (await _repository.GetByPhoneAsync(registerDTO.PhoneNumber) != null)
-            throw new Exception("Номер телефону зайнято");
+            throw new ConflictException("Phone number taken");
         
         string passwordHashed = BCrypt.Net.BCrypt.HashPassword(registerDTO.Password);
         var user = new User

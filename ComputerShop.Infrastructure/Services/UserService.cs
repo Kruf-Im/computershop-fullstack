@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 
 namespace ComputerShop.Infrastructure.Services;
@@ -16,7 +17,7 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new Exception("Користувача не знайдено");
+            throw new NotFoundException("User not found");
         }
         return new UserResponseDto
         {
@@ -48,12 +49,15 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new Exception("Користувача не знайдено");
+            throw new NotFoundException("User not found");
         }
         if (!BCrypt.Net.BCrypt.Verify(userChangePasswordDTO.OldPassword, user.PasswordHash))
         {
-            throw new Exception("Старий пароль неправильний");
+            throw new BadRequestException("Old password doesn't match");
         }
+        if (userChangePasswordDTO.NewPassword == userChangePasswordDTO.OldPassword)
+            throw new BadRequestException("New password must differ from old password");
+        
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(userChangePasswordDTO.NewPassword);
         await _userRepository.UpdateAsync(user);
     }
@@ -63,7 +67,7 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new Exception("Користувача не знайдено");
+            throw new NotFoundException("User not found");
         }
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         await _userRepository.UpdateAsync(user);
@@ -74,18 +78,18 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new Exception("Користувача не знайдено");
+            throw new NotFoundException("User not found");
         }
         if (user.Email != userUpdateDTO.Email)
         {
             if(await _userRepository.EmailExists(userUpdateDTO.Email))
-                throw new Exception("Електронну пошту зайнято");
+                throw new ConflictException("Email taken");
         }
 
         if (user.PhoneNumber != userUpdateDTO.PhoneNumber)
         {
             if(await _userRepository.PhoneNumberExists(userUpdateDTO.PhoneNumber))
-                throw new Exception("Номер телефону зайнято");
+                throw new ConflictException("Phone number taken");
         }
         user.Name = userUpdateDTO.Name;
         user.Surname = userUpdateDTO.Surname;

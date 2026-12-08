@@ -1,4 +1,5 @@
 using ComputerShop.Core.DTOs;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 
@@ -51,20 +52,21 @@ public class CartService : ICartService
             cart = await _cartRepository.FindCartByUserId(userId);
         }
         var product = await _productRepository.GetByIdAsync(productId);
-        if (product == null) throw new Exception("Товар не знайдено");
+        if (product == null) 
+            throw new NotFoundException("Product not found");
         
         var existingProduct = cart.Items.FirstOrDefault(i => i.ProductId == productId);
         if (existingProduct != null)
         {
             if (existingProduct.Quantity + 1 > product.Stock)
-                throw new Exception("Недостатньо товару на складі.");
+                throw new OutOfStockException("Not enough stock");
 
             existingProduct.Quantity++;
         }
         else
         {
             if (product.Stock < 1)
-                throw new Exception("Товару немає в наявності");
+                throw new OutOfStockException("Product out of stock");
             cart.Items.Add(new CartItem() { ProductId = productId, Quantity = 1 });
         }
         await _cartRepository.UpdateAsync(cart);
@@ -86,7 +88,7 @@ public class CartService : ICartService
         else
         {
             if (quantity > item.Product.Stock)
-                throw new Exception("Недостатньо товару на складі.");
+                throw new OutOfStockException("Not enough stock");
             item.Quantity = quantity;
         }
         await _cartRepository.UpdateAsync(cart);

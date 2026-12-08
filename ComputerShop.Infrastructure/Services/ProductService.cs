@@ -3,6 +3,7 @@ using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.DTOs.Search;
 using ComputerShop.Core.Enums;
+using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -150,7 +151,7 @@ public class ProductService : IProductService
             .FirstOrDefaultAsync();
 
         if (productDto == null)
-            throw new Exception("Товар не знайдено");
+            throw new NotFoundException("Product not found");
 
         return productDto;
     }
@@ -212,7 +213,7 @@ public class ProductService : IProductService
     {
         var product = await _productRepository.GetByIdAsync(id);
         if (product == null)
-            throw new Exception("Товар не знайдено");
+            throw new NotFoundException("Product not found");
         
         product.Stock = dto.Stock;
         await _productRepository.UpdateAsync(product);
@@ -222,7 +223,7 @@ public class ProductService : IProductService
     {
         var product = await _productRepository.GetByIdAsync(id);
         if (product == null)
-            throw new Exception("Товар не знайдено");
+            throw new NotFoundException("Product not found");
 
         if (!dto.DiscountedPrice.HasValue)
         {
@@ -240,7 +241,7 @@ public class ProductService : IProductService
             }
             if (dto.DiscountedPrice >= product.OldPrice)
             {
-                throw new Exception("Акційна ціна має бути меншою за основну");
+                throw new BadRequestException("Discounted price must be lesser than old price");
             }
 
             product.Price = dto.DiscountedPrice.Value;
@@ -257,7 +258,7 @@ public class ProductService : IProductService
             .Include(p=>p.Reviews)
             .FirstOrDefault(p => p.Id == id);
         if (product == null || product.IsDeleted)
-            throw new Exception("Товар не знайдено");
+            throw new NotFoundException("Product not found");
         var dto = _mapper.Map<ProductDetailsDto>(product);
         dto.CategoryPath = await _categoryService.GetCategoryPathAsync(product.CategoryId);
         return dto;
@@ -306,7 +307,7 @@ public class ProductService : IProductService
             .FirstOrDefault(p => p.Id == id);
 
         if (product == null || product.IsDeleted)
-            throw new Exception("Товар не знайдено");
+            throw new NotFoundException("Product not found");
         
         if(!string.IsNullOrEmpty(dto.Name))
             product.Name = dto.Name;
