@@ -39,14 +39,7 @@ public class CategoryController : ControllerBase
     [HttpGet("{id}/specifications")]
     public async Task<ActionResult<List<SpecificationResponseDto>>> GetSpecifications(int id)
     {
-        try
-        {
-            return Ok(await _categoryService.GetSpecificationsAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(await _categoryService.GetSpecificationsAsync(id));
     }
     [HttpGet("{id}/specifications/values")]
     public async Task<ActionResult<List<FilterGroupResponseDTO>>> GetSpecificationsValues(int id)
@@ -82,14 +75,7 @@ public class CategoryController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        try 
-        {
-            await _categoryService.DeleteCategoryAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _categoryService.DeleteCategoryAsync(id);
+        return NoContent();
     }
 }

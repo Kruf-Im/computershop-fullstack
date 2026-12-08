@@ -18,28 +18,14 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<UserResponseDto>> Login(UserLoginDTO userLoginDTO)
     {
-        try
-        {
-            var response = await _authService.LoginAsync(userLoginDTO);
-            return Ok(response);
-        }
-        catch (Exception ex)
-        {
-            return Unauthorized(ex.Message);
-        }
+        var response = await _authService.LoginAsync(userLoginDTO);
+        return Ok(response);
     }
 
     [HttpPost("register")]
     public async Task<ActionResult<UserResponseDto>> Register(UserRegisterDTO userRegisterDTO)
     {
-        try
-        {
-            var response = await _authService.RegisterAsync(userRegisterDTO);
-            return Ok(response);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var response = await _authService.RegisterAsync(userRegisterDTO);
+        return Ok(response);
     }
 }
