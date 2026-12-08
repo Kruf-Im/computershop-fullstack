@@ -1,5 +1,6 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using ComputerShop.API.ExceptionHandling;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Infrastructure.Data;
 using ComputerShop.Infrastructure.Mapping;
@@ -46,6 +47,9 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<ProductProfile>();
     cfg.AddProfile<OrderProfile>();
 });
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddHttpClient<INovaPoshtaService, NovaPoshtaService>(c => 
     c.BaseAddress = new Uri(builder.Configuration["NovaPoshta:BaseUrl"]));
@@ -154,7 +158,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
 app.UseCors("MyAllowSpecificOrigins");
