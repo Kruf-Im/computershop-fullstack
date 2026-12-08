@@ -50,9 +50,7 @@ public class CategoryController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoryResponseDto>> GetById(int id)
     {
-        var category = await _categoryService.GetByIdAsync(id);
-        if (category == null) return NotFound();
-        return Ok(category);
+        return Ok(await _categoryService.GetByIdAsync(id));
     }
     
     [HttpPost]

@@ -71,7 +71,7 @@ public class CategoryService : ICategoryService
     public async Task<CategoryResponseDto?> GetByIdAsync(int id)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
-        if (category == null) return null;
+        if (category == null) throw new NotFoundException("Category not found");
         return new CategoryResponseDto()
         {
             Id = category.Id,
