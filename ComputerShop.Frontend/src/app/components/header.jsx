@@ -11,21 +11,19 @@ function Header() {
     const [isCatalogOpen, setIsCatalogOpen] = useState(false);
     const [categories, setCategories] = useState([]);
     const [activeCategory, setActiveCategory] = useState(null);
-    const [searchQuery, setSearchQuery] = useState("");
+    const queryFromUrl = searchParams.get("Search") ?? "";
+    const [searchQuery, setSearchQuery] = useState(queryFromUrl);
+    const [prevQuery, setPrevQuery] = useState(queryFromUrl);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const { user } = useAuth();
 
     const [counts, setCounts] = useState({ wishlist: 0, comparison: 0, cart: 0 });
 
-    useEffect(() => {
-        const queryFromUrl = searchParams.get("Search");
-        if (queryFromUrl) {
-            setSearchQuery(queryFromUrl);
-        } else {
-            setSearchQuery("");
-        }
-    }, [searchParams]);
+    if (queryFromUrl !== prevQuery) {
+        setPrevQuery(queryFromUrl);
+        setSearchQuery(queryFromUrl);
+    }
 
     useEffect(() => {
         const fetchCategories = async () => {
