@@ -108,6 +108,7 @@ export default function ProductCreateAdminPage() {
                 const url = new URL(string);
                 return url.protocol === 'http:' || url.protocol === 'https:';
             } catch (ex) {
+                console.error(ex);
                 return false;
             }
         };

@@ -46,6 +46,7 @@ export default function ReviewsAdminPage() {
             });
             fetchReviews();
         } catch (ex) {
+            console.error(ex);
             await showConfirm({
                 type: 'info',
                 title: 'Помилка',
@@ -69,6 +70,7 @@ export default function ReviewsAdminPage() {
             await agent.delete(`/reviews/${id}`);
             fetchReviews();
         } catch (ex) {
+            console.error(ex);
             await showConfirm({
                 type: 'info',
                 title: 'Помилка',

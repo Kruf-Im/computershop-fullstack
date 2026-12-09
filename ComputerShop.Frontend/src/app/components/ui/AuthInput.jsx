@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-export const AuthInput = ({ icon: Icon, type, placeholder, label, autoComplete = "one-time-code", required, error, ...props }) => {
+export const AuthInput = ({ type, placeholder, label, autoComplete = "one-time-code", required, error, ...props }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === 'password';
 
