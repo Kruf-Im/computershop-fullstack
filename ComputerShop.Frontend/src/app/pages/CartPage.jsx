@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Trash2, Minus, Plus } from "lucide-react";
 import agent from "../../api/axios";
 import { formatPrice } from '../../utils/formatting';
+import { getErrorMessage } from '../../utils/apiError';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 function CartPage() {

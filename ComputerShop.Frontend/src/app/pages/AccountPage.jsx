@@ -8,6 +8,7 @@ import { Save, XCircle, ChevronRight, ChevronLeft, Menu, X } from "lucide-react"
 import { formatPrice, formatPhoneNumber, statusFormats, paymentFormats, deliveryFormats, formatTTN } from "../../utils/formatting";
 import { useConfirm } from "../context/ModalContext";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { getErrorMessage } from '../../utils/apiError';
 
 function AccountPage() {
     usePageTitle("Особистий кабінет");
