@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Plus, Trash2, Save, Search } from 'lucide-re
 import { pluralizeReviews } from '../../../utils/pluralize';
 import { useConfirm } from '../../context/ModalContext';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { getErrorMessage } from '../../utils/apiError';
+import { getErrorMessage } from '../../../utils/apiError';
 
 export default function ProductsAdminPage() {
     usePageTitle("Адмін - Товари");
