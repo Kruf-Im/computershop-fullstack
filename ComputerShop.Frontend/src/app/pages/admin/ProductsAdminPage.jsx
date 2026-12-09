@@ -76,7 +76,9 @@ export default function ProductsAdminPage() {
             await agent.patch(`/product/${productId}/stock`, { stock: parseInt(newStock) });
             fetchProducts();
         } catch (ex) {
-            const msg = ex.response?.data?.errors?.Stock?.[0] || ex.response?.data || "Помилка оновлення кількості";
+            const msg = ex.response?.data?.errors?.Stock?.[0] ?? getErrorMessage(ex, {
+                404: "Товар не знайдено",
+            }, "Помилка оновлення кількості");
             setErrors(prev => ({ ...prev, [productId]: msg }));
         }
     };
@@ -107,7 +109,10 @@ export default function ProductsAdminPage() {
 
             await fetchProducts();
         } catch (ex) {
-            const msg = ex.response?.data?.errors?.DiscountedPrice?.[0] || ex.response?.data || "Помилка оновлення";
+            const msg = ex.response?.data?.errors?.DiscountedPrice?.[0] ?? getErrorMessage(ex, {
+                400: "Ціна зі знижкою має бути меншою за звичайну",
+                404: "Товар не знайдено",
+            }, "Помилка оновлення знижки");
             setErrors(prev => ({ ...prev, [productId]: msg }));
         }
     };
@@ -128,7 +133,9 @@ export default function ProductsAdminPage() {
             await showConfirm({
                 type: 'info',
                 title: 'Помилка',
-                message: ex.response?.data || "Помилка при видаленні товару",
+                message: getErrorMessage(ex, {
+                    404: "Товар не знайдено",
+                }, "Помилка при видаленні товару"),
                 confirmText: 'Ок',
                 variant: 'danger'
             });
@@ -143,7 +150,9 @@ export default function ProductsAdminPage() {
             await showConfirm({
                 type: 'info',
                 title: 'Помилка',
-                message: ex.response?.data || "Помилка при відновленні товару",
+                message: getErrorMessage(ex, {
+                    404: "Товар не знайдено",
+                }, "Помилка при відновленні товару"),
                 confirmText: 'Ок',
                 variant: 'danger'
             });

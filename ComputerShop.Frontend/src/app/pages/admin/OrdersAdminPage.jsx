@@ -68,7 +68,10 @@ export default function OrdersAdminPage() {
             fetchOrders();
         } catch (ex) {
             const errorData = ex.response?.data;
-            const msg = errorData?.errors?.TrackingNumber?.[0] || errorData || "Помилка оновлення";
+            const msg = errorData?.errors?.TrackingNumber?.[0] ?? getErrorMessage(ex, {
+                409: "Введіть унікальний номер ТТН для цього статусу",
+                404: "Замовлення не знайдено",
+            }, "Помилка оновлення статусу");
             setErrors(prev => ({ ...prev, [orderId]: msg }));
         }
     };
