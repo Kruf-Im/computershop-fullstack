@@ -20,6 +20,7 @@ function AccountPage() {
     const [page, setPage] = useState(1);
     const [expandedOrderId, setExpandedOrderId] = useState(null);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [ordersError, setOrdersError] = useState(null);
     const [profileData, setProfileData] = useState({
         surname: "",
         name: "",
@@ -36,10 +37,12 @@ function AccountPage() {
     const { showConfirm } = useConfirm();
 
     const fetchOrders = async () => {
+        setOrdersError(null);
         try {
-            const response = await agent.get(`/Order?PageNumber=${page}&PageSize=5`);
+            const response = await agent.get(`/order?PageNumber=${page}&PageSize=5`);
             setOrdersData(response.data);
         } catch (ex) {
+            setOrdersError(getErrorMessage(ex, {}, "Не вдалося завантажити замовлення. Спробуйте оновити сторінку."));
             console.error("Помилка завантаження замовлень", ex);
         }
     };
@@ -51,19 +54,24 @@ function AccountPage() {
     }, [activeTab, page]);
 
     useEffect(() => {
+        setMessage(null);
+        setFieldErrors({});
         if (activeTab === "profile") {
             const fetchProfile = async () => {
                 try {
                     const response = await agent.get("/profile");
                     setProfileData(response.data);
                 } catch (ex) {
+                    setMessage({ type: "error", text: getErrorMessage(ex, {
+                        401: "Сесія завершена. Будь ласка, увійдіть знову.",
+                        404: "Користувач не знайдений"
+                    }, "Помилка при завантаженні даних профілю. Спробуйте ще раз.") 
+                    });
                     console.error("Помилка завантаження профілю", ex);
                 }
             };
             fetchProfile();
         }
-        setMessage({ type: "", text: "" });
-        setFieldErrors({});
     }, [activeTab]);
 
     const handleProfileChange = (e) => {
@@ -85,15 +93,29 @@ function AccountPage() {
             await agent.put("/profile", profileData);
             setMessage({ type: "success", text: "Дані успішно оновлено!" });
         } catch (ex) {
-            if (ex.response?.data?.errors) {
+            const status = ex.response?.status;
+            const data = ex.response?.data;
+            if (data?.errors) {
                 const serverErrors = {};
-                Object.keys(ex.response.data.errors).forEach(key => {
+                Object.keys(data.errors).forEach(key => {
                     const clientKey = key.charAt(0).toLowerCase() + key.slice(1);
-                    serverErrors[clientKey] = ex.response.data.errors[key][0];
+                    serverErrors[clientKey] = data.errors[key][0];
                 });
                 setFieldErrors(serverErrors);
-            } else {
-                setMessage({ type: "error", text: "Помилка при збереженні: " + ex.response?.data || "Невідома помилка" });
+                return;
+            } 
+            switch (status) {
+                case 401:
+                    setMessage({ type: "error", text: "Сесія завершена. Будь ласка, увійдіть знову." });
+                    break;
+                case 409:
+                    setMessage({ type: "error", text: "Ця електронна пошта або номер телефону вже використовується" });
+                    break;
+                case 404:
+                    setMessage({ type: "error", text: "Користувач не знайдений" });
+                    break;
+                default:
+                    setMessage({ type: "error", text: "Помилка при збережені даних. Спробуйте ще раз." });
             }
         }
     };
@@ -108,24 +130,36 @@ function AccountPage() {
             return;
         }
 
+        if (passwordData.newPassword === passwordData.oldPassword) {
+            setFieldErrors({ newPassword: "Новий пароль має відрізнятися від старого" });
+            return;
+        }
+
         try {
             await agent.put("/profile/password", passwordData);
             setMessage({ type: "success", text: "Пароль успішно змінено!" });
             setPasswordData({ oldPassword: "", newPassword: "", passwordConfirm: "" });
         } catch (ex) {
-            const responseData = ex.response?.data;
-            if (responseData?.errors) {
+            const status = ex.response?.status;
+            const data = ex.response?.data;
+            if (data?.errors) {
                 const serverErrors = {};
-                Object.keys(responseData.errors).forEach(key => {
+                Object.keys(data.errors).forEach(key => {
                     const clientKey = key.charAt(0).toLowerCase() + key.slice(1);
-                    serverErrors[clientKey] = responseData.errors[key][0];
+                    serverErrors[clientKey] = data.errors[key][0];
                 });
                 setFieldErrors(serverErrors);
-            } else {
-                setMessage({ 
-                    type: "error", 
-                    text: typeof responseData === 'string' ? responseData : "Не вдалося змінити пароль" 
-                });
+                return;
+            } 
+            switch (status) {
+                case 401:
+                    setMessage({ type: "error", text: "Сесія завершена. Будь ласка, увійдіть знову." });
+                    break;
+                case 400:
+                    setFieldErrors({ oldPassword: "Невірний старий пароль" });
+                    break;
+                default:
+                    setMessage({ type: "error", text: "Помилка при зміні пароля. Спробуйте ще раз." });
             }
         }
     };
@@ -142,7 +176,7 @@ function AccountPage() {
         if (!isConfirmed) return;
 
         try {
-            await agent.delete(`/Order/${orderId}`);
+            await agent.delete(`/order/${orderId}`);
             await showConfirm({
                 title: 'Замовлення скасовано',
                 message: 'Ваше замовлення було успішно скасовано.',
@@ -150,9 +184,23 @@ function AccountPage() {
                 variant: 'info',
                 type: 'info',
             });
-            await fetchOrders(); 
         } catch (ex) {
+            let errorMessage = getErrorMessage(ex, {
+                404: "Замовлення не знайдено",
+                401: "Сесія завершена. Будь ласка, увійдіть знову.",
+                409: "Замовлення вже відправлено, тому його неможливо скасувати."
+            }, "Сталася помилка при скасуванні замовлення. Спробуйте ще раз.");
+            await showConfirm({
+                title: 'Помилка',
+                message: errorMessage,
+                confirmText: 'OK',
+                variant: 'danger',
+                type: 'info',
+            });
             console.error("Помилка скасування замовлення", ex);
+        }
+        finally {
+            await fetchOrders();
         }
     };
 
@@ -300,6 +348,7 @@ function AccountPage() {
 
                         {activeTab === "orders" && (
                             <div className="flex flex-col gap-4 animate-in fade-in duration-300 w-full">
+                                {ordersError && <p className="text-red-600">{ordersError}</p>}
                                 {ordersData.items.length > 0 ? (
                                     <>
                                         {ordersData.items.map((order) => (

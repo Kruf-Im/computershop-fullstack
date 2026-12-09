@@ -166,25 +166,37 @@ function CheckoutPage() {
             navigate("/");
         } catch (ex) {
             const errorData = ex.response?.data;
+            const status = ex.response?.status;
+
             if (errorData?.errors) {
                 setErrors(errorData.errors);
-            } else if (errorData?.includes("недостатньо на складі")) {
-                await showConfirm({
-                    title: 'Помилка',
-                    message: `Помилка при створенні замовлення. ${errorData}`,
-                    confirmText: 'OK',
-                    type: 'info',
-                    variant: 'danger'
-                });
-            } else {
-                await showConfirm({
-                    title: 'Помилка',
-                    message: 'Помилка при створенні замовлення. Спробуйте ще раз пізніше.',
-                    confirmText: 'OK',
-                    type: 'info',
-                    variant: 'danger'
-                });
+                return;
             }
+            const showError = (message) => showConfirm({
+                title: 'Помилка',
+                message,
+                confirmText: 'OK',
+                type: 'info',
+                variant: 'danger'
+            });
+            switch (status) {
+                case 400:
+                    await showError('Ваш кошик порожній.');
+                    navigate("/cart");
+                    break;
+                case 409:
+                    await showError('Деяких товарів недостатньо на складі. Кошик оновлено. Перевірте його перед повторною спробою оформлення замовлення.');
+                    window.dispatchEvent(new Event("storage_updated"));
+                    navigate("/cart");
+                    break;
+                case 401:
+                    await showError('Сесія завершена. Будь ласка, увійдіть знову.');
+                    navigate("account/authorization");
+                    break;
+                default:
+                    await showError('Помилка при створенні замовлення. Спробуйте ще раз пізніше.');
+            }
+
         } finally {
             setLoading(false);
         }

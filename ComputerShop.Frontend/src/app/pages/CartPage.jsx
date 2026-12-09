@@ -43,13 +43,18 @@ function CartPage() {
             });
             fetchCart();
         } catch (ex) {
-            if (ex.response?.data?.includes("Недостатньо товару")) {
-                setError({
-                    productId,
-                    message: "Нажаль, на складі більше немає цього товару"
-                });
-                setTimeout(() => setError(null), 3000);
+            const status = ex.response?.status;
+            let errorMessage = getErrorMessage(ex, {
+                409: "Нажаль, на складі недостатньо цього товару",
+                404: "Товар не знайдено"
+            });
+            if (status === 404) {
+                fetchCart();
+            } else {
+                errorMessage = "Не вдалося оновити кількість товару. Спробуйте ще раз.";
             }
+            setError({productId, errorMessage});
+            setTimeout(() => setError(null), 3000);
             console.error(ex);
         }
     };
