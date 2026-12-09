@@ -191,7 +191,7 @@ function CheckoutPage() {
                     break;
                 case 401:
                     await showError('Сесія завершена. Будь ласка, увійдіть знову.');
-                    navigate("account/authorization");
+                    navigate("/account/authorization");
                     break;
                 default:
                     await showError('Помилка при створенні замовлення. Спробуйте ще раз пізніше.');

@@ -41,7 +41,7 @@ export function ProductCard({ product }) {
             return;
         }
         if (!user) {
-            navigate("account/authorization");
+            navigate("/account/authorization");
             return;
         }
 
@@ -57,7 +57,7 @@ export function ProductCard({ product }) {
     const handleAddToComparison = async (e) => {
         e.preventDefault();
         if (!user) {
-            navigate("account/authorization");
+            navigate("/account/authorization");
             return;
         }
         try {
@@ -73,7 +73,7 @@ export function ProductCard({ product }) {
     const handleAddToWishlist = async (e) => {
         e.preventDefault();
         if (!user) {
-            navigate("account/authorization");
+            navigate("/account/authorization");
             return;
         }
         try {
