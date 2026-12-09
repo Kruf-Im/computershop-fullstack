@@ -11,11 +11,11 @@ function Header() {
     const [isCatalogOpen, setIsCatalogOpen] = useState(false);
     const [categories, setCategories] = useState([]);
     const [activeCategory, setActiveCategory] = useState(null);
+    const [searchParams] = useSearchParams();
     const queryFromUrl = searchParams.get("Search") ?? "";
     const [searchQuery, setSearchQuery] = useState(queryFromUrl);
     const [prevQuery, setPrevQuery] = useState(queryFromUrl);
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
     const { user } = useAuth();
 
     const [counts, setCounts] = useState({ wishlist: 0, comparison: 0, cart: 0 });
