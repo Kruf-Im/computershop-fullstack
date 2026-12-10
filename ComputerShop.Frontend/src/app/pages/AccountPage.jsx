@@ -15,7 +15,7 @@ function AccountPage() {
 
     const { logout } = useAuth();
     const [activeTab, setActiveTab] = useState("profile");
-    const [message, setMessage] = useState({ type: "", text: "" });
+    const [message, setMessage] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
     const [ordersData, setOrdersData] = useState({ items: [], totalPages: 0, totalCount: 0 });
     const [page, setPage] = useState(1);
@@ -123,7 +123,7 @@ function AccountPage() {
 
     const handleChangePassword = async (e) => {
         e.preventDefault();
-        setMessage({ type: "", text: "" });
+        setMessage(null);
         setFieldErrors({});
 
         if (passwordData.newPassword !== passwordData.passwordConfirm) {
@@ -284,8 +284,8 @@ function AccountPage() {
                                         <PhoneInput label="Телефон" name="phoneNumber" value={profileData.phoneNumber} onChange={handleProfileChange} error={fieldErrors.phoneNumber} required />
                                     </div>
                                 </div>
-                                
-                                {message.text && (
+
+                                {message?.text && (
                                     <div className={`p-4 rounded-xl text-center text-sm md:text-base font-medium ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                                         {message.text}
                                     </div>
@@ -334,8 +334,8 @@ function AccountPage() {
                                     error={fieldErrors.passwordConfirm}
                                     required 
                                 />
-                                
-                                {message.text && (
+
+                                {message?.text && (
                                     <div className={`p-4 rounded-xl text-center text-sm md:text-base font-medium ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                                         {message.text}
                                     </div>
