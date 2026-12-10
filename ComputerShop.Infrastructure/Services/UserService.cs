@@ -1,15 +1,18 @@
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
 public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
-    public UserService(IUserRepository userRepository)
+    private readonly ILogger<UserService> _logger;
+    public UserService(IUserRepository userRepository, ILogger<UserService> logger)
     {
         _userRepository = userRepository;
+        _logger = logger;
     }
 
     public async Task<UserResponseDto> GetUserAsync(int userId)
@@ -60,6 +63,7 @@ public class UserService : IUserService
         
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(userChangePasswordDTO.NewPassword);
         await _userRepository.UpdateAsync(user);
+        _logger.LogInformation("User {UserId} changed their password", userId);
     }
 
     public async Task ChangePasswordAsync(int userId, string newPassword)
@@ -97,5 +101,6 @@ public class UserService : IUserService
         user.Email = userUpdateDTO.Email;
         user.PhoneNumber = userUpdateDTO.PhoneNumber;
         await _userRepository.UpdateAsync(user);
+        _logger.LogInformation("User {UserId} updated their profile", userId);
     }
 }

@@ -3,15 +3,19 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
 public class ReviewService : IReviewService
 {
     private readonly IReviewRepository _reviewRepository;
-    public ReviewService(IReviewRepository reviewRepository)
+    private readonly ILogger<ReviewService> _logger;
+
+    public ReviewService(IReviewRepository reviewRepository,  ILogger<ReviewService> logger)
     {
         _reviewRepository = reviewRepository;
+        _logger = logger;
     }
     public async Task<PagedResponseDto<ReviewResponseDTO>> GetProductReviewsAsync(int productId, int? userId, int page, int pageSize)
     {
@@ -75,6 +79,8 @@ public class ReviewService : IReviewService
             CreatedAt = DateTime.UtcNow
         };
         await _reviewRepository.CreateAsync(review);
+        _logger.LogInformation("Review {ReviewId} created by user {UserId} for product {ProductId}",
+            review.Id, userId, review.ProductId);
     }
 
     public async Task SetApprovalAsync(int id, bool isApproved)
@@ -86,6 +92,7 @@ public class ReviewService : IReviewService
         }
         review.IsApproved = isApproved;
         await _reviewRepository.UpdateAsync(review);
+        _logger.LogInformation("Review {ReviewId} approval set to {IsApproved}", id, isApproved);
     }
 
     public async Task EditReviewAsync(int userId, int reviewId, ReviewUpdateDTO updateDTO)
@@ -104,6 +111,7 @@ public class ReviewService : IReviewService
         review.Rating = updateDTO.Rating;
         review.IsApproved = false;
         await _reviewRepository.UpdateAsync(review);
+        _logger.LogInformation("Review {ReviewId} edited by user {UserId}", reviewId, userId);
     }
 
     public async Task DeleteReviewAsync(int reviewId, int userId, bool admin)
@@ -117,6 +125,8 @@ public class ReviewService : IReviewService
             throw new IncorrectCredentialsException("You cannot delete this review");
         
         await _reviewRepository.DeleteAsync(review);
+        _logger.LogInformation("Review {ReviewId} deleted by {DeletedBy} {UserId}",
+            reviewId, admin ? "admin" : "author", userId);
     }
 
     public async Task<PagedResponseDto<ReviewAdminResponseDTO>> GetFilteredReviewsAsync(ReviewAdminFilterDTO filter)

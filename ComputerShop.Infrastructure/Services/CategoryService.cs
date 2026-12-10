@@ -3,6 +3,7 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
@@ -10,11 +11,12 @@ public class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IProductRepository _productRepository;
-
-    public CategoryService(ICategoryRepository categoryRepository, IProductRepository productRepository)
+    private readonly ILogger<CategoryService> _logger;
+    public CategoryService(ICategoryRepository categoryRepository, IProductRepository productRepository,  ILogger<CategoryService> logger)
     {
         _categoryRepository = categoryRepository;
         _productRepository = productRepository;
+        _logger = logger;
     }
     
     public async Task<List<CategorySimpleDTO>> GetCategoryPathAsync(int categoryId)
@@ -45,6 +47,7 @@ public class CategoryService : ICategoryService
             ParentCategoryId = dto.ParentCategoryId == 0 ? null : dto.ParentCategoryId 
         };
         await _categoryRepository.CreateAsync(category);
+        _logger.LogInformation("Category {CategoryId} created", category.Id);
     }
 
     public async Task UpdateCategoryAsync(CategoryUpdateDto dto)
@@ -57,6 +60,7 @@ public class CategoryService : ICategoryService
         category.ParentCategoryId = dto.ParentCategoryId == 0 ? null : dto.ParentCategoryId;
 
         await _categoryRepository.UpdateAsync(category);
+        _logger.LogInformation("Category {CategoryId} was updated", category.Id);
     }
 
     public async Task DeleteCategoryAsync(int id)
@@ -65,6 +69,7 @@ public class CategoryService : ICategoryService
         if (category != null)
         {
             await _categoryRepository.DeleteAsync(category);
+            _logger.LogInformation("Category {CategoryId} was deleted", category.Id);
         }
     }
 

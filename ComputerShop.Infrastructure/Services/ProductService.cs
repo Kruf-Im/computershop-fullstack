@@ -7,6 +7,7 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
@@ -15,11 +16,13 @@ public class ProductService : IProductService
     private readonly IProductRepository _productRepository;
     private readonly ICategoryService _categoryService;
     private readonly IMapper _mapper;
-    public ProductService(IProductRepository productRepository, ICategoryService categoryService, IMapper mapper)
+    private readonly ILogger<ProductService> _logger;
+    public ProductService(IProductRepository productRepository, ICategoryService categoryService, IMapper mapper,  ILogger<ProductService> logger)
     {
         _productRepository = productRepository;
         _categoryService = categoryService;
         _mapper = mapper;
+        _logger = logger;
     }
     public async Task<List<ProductResponseDTO>> GetTopSalesAsync()
     {
@@ -214,9 +217,11 @@ public class ProductService : IProductService
         var product = await _productRepository.GetByIdAsync(id);
         if (product == null)
             throw new NotFoundException("Product not found");
-        
+        var oldStock = product.Stock;
         product.Stock = dto.Stock;
         await _productRepository.UpdateAsync(product);
+        _logger.LogInformation("Product {ProductId} stock changed from {OldStock} to {NewStock}",
+            id, oldStock, dto.Stock);
     }
 
     public async Task UpdateDiscountAsync(int id, UpdateDiscountDto dto)
@@ -247,6 +252,12 @@ public class ProductService : IProductService
             product.Price = dto.DiscountedPrice.Value;
         }
         await _productRepository.UpdateAsync(product);
+        if (dto.DiscountedPrice.HasValue)
+            _logger.LogInformation("Discount set on product {ProductId}: {OldPrice} -> {Price}",
+                id, product.OldPrice, product.Price);
+        else
+            _logger.LogInformation("Discount removed from product {ProductId}, price {Price}",
+                id, product.Price);
     }
 
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
@@ -296,6 +307,8 @@ public class ProductService : IProductService
 
         product.MainImageId = mainImage.Id; 
         await _productRepository.UpdateAsync(product);
+        _logger.LogInformation("Product {ProductId} created in category {CategoryId}",
+            product.Id, product.CategoryId);
     }
 
     public async Task UpdateProductAsync(int id, ProductUpdateDto dto)
@@ -378,6 +391,7 @@ public class ProductService : IProductService
             }
         }
         await _productRepository.UpdateAsync(product);
+        _logger.LogInformation("Product {ProductId} updated", id);
     }
 
     public async Task SoftDeleteProductAsync(int id)
@@ -387,6 +401,7 @@ public class ProductService : IProductService
             return;
         product.IsDeleted = true;
         await _productRepository.UpdateAsync(product);
+        _logger.LogInformation("Product {ProductId} soft-deleted", id);
     }
 
     public async Task RestoreProductAsync(int id)
@@ -396,6 +411,7 @@ public class ProductService : IProductService
             return;
         product.IsDeleted = false;
         await _productRepository.UpdateAsync(product);
+        _logger.LogInformation("Product {ProductId} restored", id);
     }
 
     public async Task<List<ProductResponseDTO>> GetProductsByIdsAsync(List<int> ids)

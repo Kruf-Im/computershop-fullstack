@@ -7,6 +7,7 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ComputerShop.Infrastructure.Services;
@@ -15,11 +16,13 @@ public class AuthService : IAuthService
 {
     private readonly IAuthRepository _repository;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthService> _logger;
     
-    public AuthService(IAuthRepository repository, IConfiguration configuration)
+    public AuthService(IAuthRepository repository, IConfiguration configuration,  ILogger<AuthService> logger)
     {
         _repository = repository;
         _configuration = configuration;
+        _logger = logger;
     }
     
     public async Task<UserResponseDto> LoginAsync(UserLoginDTO loginDTO)
@@ -38,6 +41,7 @@ public class AuthService : IAuthService
             throw new IncorrectCredentialsException("Incorrect username or password");
         }
         string token = CreateToken(user);
+        _logger.LogInformation("User {UserId} logged in", user.Id);
         return new UserResponseDto
         {
             Email = user.Email,
@@ -69,6 +73,7 @@ public class AuthService : IAuthService
             CreatedAt = DateTime.UtcNow
         };
         await _repository.CreateAsync(user);
+        _logger.LogInformation("User {UserId} registered", user.Id);
         var token = CreateToken(user);
         return new UserResponseDto
         {

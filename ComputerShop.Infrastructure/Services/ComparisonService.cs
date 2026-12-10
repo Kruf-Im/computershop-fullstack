@@ -3,6 +3,7 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
@@ -10,11 +11,12 @@ public class ComparisonService : IComparisonService
 {
     private readonly IComparisonRepository _comparisonRepository;
     private readonly IProductRepository _productRepository;
-
-    public ComparisonService(IComparisonRepository comparisonRepository, IProductRepository productRepository)
+    private readonly ILogger<ComparisonService> _logger;
+    public ComparisonService(IComparisonRepository comparisonRepository, IProductRepository productRepository,  ILogger<ComparisonService> logger)
     {
         _comparisonRepository = comparisonRepository;
         _productRepository = productRepository;
+        _logger = logger;
     }
 
     public async Task<List<ComparisonProductResponseDTO>> GetComparisonProductsAsync(int userId)
@@ -58,6 +60,7 @@ public class ComparisonService : IComparisonService
         if (existing != null)
         {
             await _comparisonRepository.DeleteAsync(existing);
+            _logger.LogDebug("User {UserId} removed product {ProductId} from comparison", userId, productId);
         }
         else
         {
@@ -82,6 +85,7 @@ public class ComparisonService : IComparisonService
                 CreatedAt = DateTime.UtcNow
             };
             await _comparisonRepository.CreateAsync(item);
+            _logger.LogDebug("User {UserId} added product {ProductId} to comparison", userId, productId);
         }
         
         return await GetComparisonProductIdsAsync(userId);
@@ -93,5 +97,6 @@ public class ComparisonService : IComparisonService
             .Where(i => i.UserId == userId)
             .ToListAsync();
         await _comparisonRepository.DeleteRangeAsync(currentItems);
+        _logger.LogDebug("User {UserId} cleared comparison products", userId);
     }
 }

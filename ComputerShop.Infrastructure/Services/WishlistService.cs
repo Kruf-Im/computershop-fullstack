@@ -3,6 +3,7 @@ using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
@@ -10,11 +11,12 @@ public class WishlistService : IWishlistService
 {
     private readonly IWishlistRepository _wishlistRepository;
     private readonly IProductRepository _productRepository;
-
-    public WishlistService(IWishlistRepository wishlistRepository,  IProductRepository productRepository)
+    private readonly ILogger<WishlistService> _logger;
+    public WishlistService(IWishlistRepository wishlistRepository,  IProductRepository productRepository,  ILogger<WishlistService> logger)
     {
         _wishlistRepository = wishlistRepository;
         _productRepository = productRepository;
+        _logger = logger;
     }
     public async Task<List<ProductResponseDTO>> GetWishlistedProductsAsync(int userId)
     {
@@ -51,6 +53,7 @@ public class WishlistService : IWishlistService
         if (existing != null)
         {
             await _wishlistRepository.DeleteAsync(existing);
+            _logger.LogDebug("Product {ProductId} removed from wishlist by user {UserId}", productId, userId);
         }
         else
         {
@@ -66,6 +69,7 @@ public class WishlistService : IWishlistService
                 CreatedAt = DateTime.UtcNow
             };
             await _wishlistRepository.CreateAsync(item);
+            _logger.LogDebug("Product {ProductId} added to wishlist by user {UserId}", productId, userId);
         }
         
         return await GetWishlistProductIdsAsync(userId);
