@@ -20,6 +20,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         {
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
+            ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
             IncorrectCredentialsException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             NotFoundException => (StatusCodes.Status404NotFound, "Not found"),
             OutOfStockException => (StatusCodes.Status409Conflict, "Not enough stock"),

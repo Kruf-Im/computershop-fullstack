@@ -105,7 +105,7 @@ public class ReviewService : IReviewService
 
         if (review.UserId != userId)
         {
-            throw new IncorrectCredentialsException("User is unauthorized");
+            throw new ForbiddenException("You cannot edit this review");
         }
         review.Message = updateDTO.Message;
         review.Rating = updateDTO.Rating;
@@ -122,7 +122,7 @@ public class ReviewService : IReviewService
             throw new NotFoundException("Review not found");
         }
         if (!admin && review.UserId != userId)
-            throw new IncorrectCredentialsException("You cannot delete this review");
+            throw new ForbiddenException("You cannot delete this review");
         
         await _reviewRepository.DeleteAsync(review);
         _logger.LogInformation("Review {ReviewId} deleted by {DeletedBy} {UserId}",
