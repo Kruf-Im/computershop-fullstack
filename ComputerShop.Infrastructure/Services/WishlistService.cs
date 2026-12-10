@@ -75,8 +75,16 @@ public class WishlistService : IWishlistService
         return await GetWishlistProductIdsAsync(userId);
     }
 
-    public Task ClearWishlistAsync(int userId)
+    public async Task ClearWishlistAsync(int userId)
     {
-        throw new NotImplementedException();
+        var items = await _wishlistRepository.GetQueryable()
+            .Where(x => x.UserId == userId)
+            .ToListAsync();
+
+        foreach (var item in items)
+            await _wishlistRepository.DeleteAsync(item);
+
+        _logger.LogDebug("User {UserId} cleared their wishlist", userId);
+
     }
 }
