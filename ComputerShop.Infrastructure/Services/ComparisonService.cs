@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
@@ -11,11 +13,13 @@ public class ComparisonService : IComparisonService
 {
     private readonly IComparisonRepository _comparisonRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IMapper _mapper;
     private readonly ILogger<ComparisonService> _logger;
-    public ComparisonService(IComparisonRepository comparisonRepository, IProductRepository productRepository,  ILogger<ComparisonService> logger)
+    public ComparisonService(IComparisonRepository comparisonRepository, IProductRepository productRepository, IMapper mapper,  ILogger<ComparisonService> logger)
     {
         _comparisonRepository = comparisonRepository;
         _productRepository = productRepository;
+        _mapper = mapper;
         _logger = logger;
     }
 
@@ -24,23 +28,8 @@ public class ComparisonService : IComparisonService
         return await _comparisonRepository.GetQueryable()
             .Where(x => x.UserId == userId && !x.Product.IsDeleted)
             .OrderByDescending(x => x.CreatedAt)
-            .Select(i => new ComparisonProductResponseDTO
-            {
-                Id = i.ProductId,
-                Name = i.Product.Name,
-                Price = i.Product.Price,
-                OldPrice = i.Product.OldPrice,
-                Stock = i.Product.Stock,
-                IsInStock = i.Product.Stock > 0,
-                MainImage = i.Product.MainImage != null ? i.Product.MainImage.ImageUrl : "placeholder.jpg",
-                ReviewsCount = i.Product.Reviews.Count,
-                Rating = i.Product.Reviews.Any() ? (int)i.Product.Reviews.Average(r => r.Rating) : 0,
-                ProductSpecifications = i.Product.ProductSpecifications.Select(ps => new ProductSpecificationDto
-                {
-                    Name = ps.SpecificationKey.Name,
-                    Value = ps.Value
-                }).ToList()
-            })
+            .Select(x => x.Product)
+            .ProjectTo<ComparisonProductResponseDTO>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 

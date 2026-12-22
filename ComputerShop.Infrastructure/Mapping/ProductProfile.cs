@@ -44,5 +44,8 @@ public class ProductProfile : Profile
                 src.Images.Select(i => i.ImageUrl).ToList()))
             .ForMember(dest => dest.Specifications, opt => opt.MapFrom(src => 
                 src.ProductSpecifications));
+        
+        CreateMap<Product, ComparisonProductResponseDTO>()
+            .IncludeBase<Product, ProductResponseDTO>();
     }
 }
