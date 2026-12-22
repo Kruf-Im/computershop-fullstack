@@ -60,14 +60,13 @@ public class ComparisonService : IComparisonService
             }
         
             var currentItems = await _comparisonRepository.GetQueryable()
-                .Where(i => i.UserId == userId)
+                .Where(i => i.UserId == userId && !i.Product.IsDeleted)
                 .OrderBy(i => i.CreatedAt)
                 .ToListAsync();
             if (currentItems.Count >= MaxComparisonItems)
             {
                 var toRemove = currentItems.Count - MaxComparisonItems+1;
-                if (toRemove > 0)
-                    await _comparisonRepository.DeleteRangeAsync(currentItems.Take(toRemove).ToList());
+                await _comparisonRepository.DeleteRangeAsync(currentItems.Take(toRemove).ToList());
             }
         
             var item = new ComparisonItem()
