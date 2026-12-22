@@ -1,3 +1,4 @@
+using AutoMapper;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
@@ -10,11 +11,13 @@ public class CartService : ICartService
 {
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IMapper _mapper;
     private readonly ILogger<CartService> _logger;
-    public CartService(ICartRepository cartRepository, IProductRepository productRepository, ILogger<CartService> logger)
+    public CartService(ICartRepository cartRepository, IProductRepository productRepository, IMapper mapper, ILogger<CartService> logger)
     {
         _cartRepository = cartRepository;
         _productRepository = productRepository;
+        _mapper = mapper;
         _logger = logger;
     }
     
@@ -25,23 +28,9 @@ public class CartService : ICartService
         {
             return new CartResponseDTO(){Items = new List<CartItemResponseDTO>(), TotalSum = 0 };
         }
-        var response = new CartResponseDTO()
-        {
-            Items = cart.Items.Select(c => new CartItemResponseDTO()
-            {
-                Id = c.ProductId,
-                Name = c.Product.Name,
-                Price = c.Product.Price,
-                OldPrice = c.Product.OldPrice,
-                Quantity = c.Quantity,
-                Stock = c.Product.Stock,
-                IsInStock = c.Product.Stock > 0,
-                MainImage = c.Product.MainImage?.ImageUrl ?? "placeholder.jpg",
-                TotalItemPrice = c.Product.Price * c.Quantity,
-            }).ToList(),
-        };
-        response.TotalSum = response.Items.Sum(i => i.TotalItemPrice);
-        return response;
+        
+        var items = _mapper.Map<List<CartItemResponseDTO>>(cart.Items);
+        return new CartResponseDTO() { Items = items, TotalSum = items.Sum(item => item.TotalItemPrice) };
     }
 
     public async Task<int> AddToCartAsync(int userId, int productId)
