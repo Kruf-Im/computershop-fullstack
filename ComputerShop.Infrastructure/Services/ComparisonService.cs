@@ -11,6 +11,7 @@ namespace ComputerShop.Infrastructure.Services;
 
 public class ComparisonService : IComparisonService
 {
+    private const int MaxComparisonItems = 4;
     private readonly IComparisonRepository _comparisonRepository;
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
@@ -36,7 +37,7 @@ public class ComparisonService : IComparisonService
     public async Task<List<int>> GetComparisonProductIdsAsync(int userId)
     {
         return await _comparisonRepository.GetQueryable()
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId && !x.Product.IsDeleted)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => x.ProductId)
             .ToListAsync();
@@ -62,9 +63,11 @@ public class ComparisonService : IComparisonService
                 .Where(i => i.UserId == userId)
                 .OrderBy(i => i.CreatedAt)
                 .ToListAsync();
-            if (currentItems.Count >= 4)
+            if (currentItems.Count >= MaxComparisonItems)
             {
-                await _comparisonRepository.DeleteAsync(currentItems.First());
+                var toRemove = currentItems.Count - MaxComparisonItems+1;
+                if (toRemove > 0)
+                    await _comparisonRepository.DeleteRangeAsync(currentItems.Take(toRemove).ToList());
             }
         
             var item = new ComparisonItem()
@@ -82,10 +85,9 @@ public class ComparisonService : IComparisonService
 
     public async Task ClearComparisonProductsAsync(int userId)
     {
-        var currentItems = await _comparisonRepository.GetQueryable()
+        await _comparisonRepository.GetQueryable()
             .Where(i => i.UserId == userId)
-            .ToListAsync();
-        await _comparisonRepository.DeleteRangeAsync(currentItems);
+            .ExecuteDeleteAsync();
         _logger.LogDebug("User {UserId} cleared comparison products", userId);
     }
 }
