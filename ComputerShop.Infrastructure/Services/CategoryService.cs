@@ -1,3 +1,4 @@
+using AutoMapper;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
@@ -11,11 +12,13 @@ public class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IMapper _mapper;
     private readonly ILogger<CategoryService> _logger;
-    public CategoryService(ICategoryRepository categoryRepository, IProductRepository productRepository,  ILogger<CategoryService> logger)
+    public CategoryService(ICategoryRepository categoryRepository, IProductRepository productRepository, IMapper mapper,  ILogger<CategoryService> logger)
     {
         _categoryRepository = categoryRepository;
         _productRepository = productRepository;
+        _mapper = mapper;
         _logger = logger;
     }
     
@@ -26,11 +29,7 @@ public class CategoryService : ICategoryService
 
         while (current != null)
         {
-            path.Add(new CategoryDto()
-            {
-                Id = current.Id,
-                Name = current.Name,
-            });
+            path.Add(_mapper.Map<CategoryDto>(current));
             if(current.ParentCategoryId == null) break;
             
             current = await _categoryRepository.GetByIdAsync(current.ParentCategoryId.Value);
@@ -41,11 +40,8 @@ public class CategoryService : ICategoryService
 
     public async Task CreateCategoryAsync(CategoryCreateDto dto)
     {
-        var category = new Category 
-        { 
-            Name = dto.Name, 
-            ParentCategoryId = dto.ParentCategoryId == 0 ? null : dto.ParentCategoryId 
-        };
+        var category = _mapper.Map<Category>(dto);
+        
         await _categoryRepository.CreateAsync(category);
         _logger.LogInformation("Category {CategoryId} created", category.Id);
     }
@@ -56,8 +52,7 @@ public class CategoryService : ICategoryService
         if (category == null) 
             throw new NotFoundException("Category not found");
         
-        category.Name = dto.Name;
-        category.ParentCategoryId = dto.ParentCategoryId == 0 ? null : dto.ParentCategoryId;
+        _mapper.Map(dto, category);
 
         await _categoryRepository.UpdateAsync(category);
         _logger.LogInformation("Category {CategoryId} was updated", category.Id);
@@ -77,11 +72,7 @@ public class CategoryService : ICategoryService
     {
         var category = await _categoryRepository.GetByIdAsync(id);
         if (category == null) throw new NotFoundException("Category not found");
-        return new CategoryDto()
-        {
-            Id = category.Id,
-            Name = category.Name,
-        };
+        return _mapper.Map<CategoryDto>(category);
     }
 
     public async Task<List<CategoryNodeDto>> GetCategoryTreeAsync()
@@ -104,23 +95,13 @@ public class CategoryService : ICategoryService
     public async Task<List<CategoryDto>> GetMainCategoriesAsync()
     {
         var categories =  await _categoryRepository.GetAllAsync();
-        return categories.Where(c => c.ParentCategoryId == null)
-            .Select(c=> new CategoryDto()
-            {
-                Id = c.Id,
-                Name = c.Name,
-            }).ToList();
+        return _mapper.Map<List<CategoryDto>>(categories.Where(c => c.ParentCategoryId == null));
     }
 
     public async Task<List<CategoryDto>> GetSubCategoriesAsync(int id)
     {
         var categories =  await _categoryRepository.GetAllAsync();
-        return categories.Where(c => c.ParentCategoryId == id)
-            .Select(c=> new CategoryDto()
-            {
-                Id = c.Id,
-                Name = c.Name,
-            }).ToList();
+        return _mapper.Map<List<CategoryDto>>(categories.Where(c => c.ParentCategoryId == id));
     }
 
     public async Task<List<FilterGroupResponseDTO>> GetCategoryFiltersAsync(int id)
@@ -147,11 +128,7 @@ public class CategoryService : ICategoryService
         var category = await _categoryRepository.GetDetailedByIdAsync(id);
         if (category == null)
             throw new NotFoundException($"Category with id {id} not found");
-        return category.SpecificationKeys.Select(sk => new SpecificationResponseDto()
-        {
-            Id = sk.Id,
-            Name = sk.Name,
-        }).ToList();
+        return _mapper.Map<List<SpecificationResponseDto>>(category.SpecificationKeys);
     }
 
     public async Task<List<int>> GetCategoryAndChildrenIdsAsync(int categoryId)
