@@ -46,6 +46,8 @@ builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<ProductProfile>();
     cfg.AddProfile<OrderProfile>();
+    cfg.AddProfile<UserProfile>();
+    cfg.AddProfile<ReviewProfile>();
 });
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

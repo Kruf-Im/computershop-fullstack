@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
@@ -10,11 +12,13 @@ namespace ComputerShop.Infrastructure.Services;
 public class ReviewService : IReviewService
 {
     private readonly IReviewRepository _reviewRepository;
+    private readonly IMapper _mapper;
     private readonly ILogger<ReviewService> _logger;
 
-    public ReviewService(IReviewRepository reviewRepository,  ILogger<ReviewService> logger)
+    public ReviewService(IReviewRepository reviewRepository, IMapper mapper,  ILogger<ReviewService> logger)
     {
         _reviewRepository = reviewRepository;
+        _mapper = mapper;
         _logger = logger;
     }
     public async Task<PagedResponseDto<ReviewResponseDTO>> GetProductReviewsAsync(int productId, int? userId, int page, int pageSize)
@@ -38,16 +42,8 @@ public class ReviewService : IReviewService
             .ThenByDescending(r => r.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(r => new ReviewResponseDTO
-            {
-                Id = r.Id,
-                Message = r.Message,
-                Rating = r.Rating,
-                UserId = r.UserId,
-                UserName = r.User.Name,
-                IsApproved = r.IsApproved,
-                CreatedAt = r.CreatedAt,
-            }).ToListAsync();
+            .ProjectTo<ReviewResponseDTO>(_mapper.ConfigurationProvider)
+            .ToListAsync();
 
         return new PagedResponseDto<ReviewResponseDTO>
         {
@@ -69,15 +65,12 @@ public class ReviewService : IReviewService
         {
             throw new ConflictException("Review already exists");
         }
-        var review = new Review
-        {
-            Message = reviewDTO.Message,
-            Rating = reviewDTO.Rating,
-            ProductId = reviewDTO.ProductId,
-            UserId = userId,
-            IsApproved = false,
-            CreatedAt = DateTime.UtcNow
-        };
+        
+        var review = _mapper.Map<Review>(reviewDTO);
+        review.UserId = userId;
+        review.CreatedAt = DateTime.UtcNow;
+        review.IsApproved = false;
+        
         await _reviewRepository.CreateAsync(review);
         _logger.LogInformation("Review {ReviewId} created by user {UserId} for product {ProductId}",
             review.Id, userId, review.ProductId);
@@ -102,14 +95,14 @@ public class ReviewService : IReviewService
         {
             throw new NotFoundException("Review not found");
         }
-
         if (review.UserId != userId)
         {
             throw new ForbiddenException("You cannot edit this review");
         }
-        review.Message = updateDTO.Message;
-        review.Rating = updateDTO.Rating;
+        
+        _mapper.Map(updateDTO, review);
         review.IsApproved = false;
+        
         await _reviewRepository.UpdateAsync(review);
         _logger.LogInformation("Review {ReviewId} edited by user {UserId}", reviewId, userId);
     }
@@ -131,10 +124,7 @@ public class ReviewService : IReviewService
 
     public async Task<PagedResponseDto<ReviewAdminResponseDTO>> GetFilteredReviewsAsync(ReviewAdminFilterDTO filter)
     {
-        var query = _reviewRepository.GetQueryable()
-            .Include(r => r.Product)
-            .Include(r => r.User)
-            .AsQueryable();
+        var query = _reviewRepository.GetQueryable();
         if (filter.IsApproved.HasValue)
         {
             query = query.Where(r => r.IsApproved == filter.IsApproved);
@@ -148,18 +138,13 @@ public class ReviewService : IReviewService
         
         var total = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(total / (decimal)filter.PageSize);
-        var items = await query.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize)
-            .Select(r => new ReviewAdminResponseDTO
-            {
-                Id = r.Id,
-                Message = r.Message,
-                Rating = r.Rating,
-                IsApproved = r.IsApproved,
-                CreatedAt = r.CreatedAt,
-                UserName = r.User.Name,
-                ProductId = r.ProductId,
-                ProductName = r.Product.Name
-            }).ToListAsync();
+        
+        var items = await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ProjectTo<ReviewAdminResponseDTO>(_mapper.ConfigurationProvider)
+            .ToListAsync();
+        
         return new PagedResponseDto<ReviewAdminResponseDTO>
         {
             Items = items,
