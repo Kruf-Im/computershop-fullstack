@@ -51,6 +51,8 @@ public class CategoryService : ICategoryService
         var category = await _categoryRepository.GetByIdAsync(dto.Id);
         if (category == null) 
             throw new NotFoundException("Category not found");
+        if(dto.ParentCategoryId == dto.Id)
+            throw new BadRequestException("Category cannot be parent to itself");
         
         _mapper.Map(dto, category);
 
@@ -65,6 +67,10 @@ public class CategoryService : ICategoryService
         {
             await _categoryRepository.DeleteAsync(category);
             _logger.LogInformation("Category {CategoryId} was deleted", category.Id);
+        }
+        else
+        {
+            throw new NotFoundException("Category not found");
         }
     }
 
