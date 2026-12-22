@@ -22,7 +22,7 @@ public class UserRegisterDTO
     [RegularExpression(@"^380\d{9}$", ErrorMessage = "Телефон має 12 цифр")]
     public string PhoneNumber { get; set; } = String.Empty;
     [Required(ErrorMessage = "Пароль є обов'язковим")]
-    [StringLength(20, MinimumLength = 6, ErrorMessage = "Пароль має бути від 6 до 20 символів")]
+    [StringLength(64, MinimumLength = 6, ErrorMessage = "Пароль має бути від 6 до 64 символів")]
     [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "Пароль має мати хоча б одну малу літеру, одну велику літеру, одну цифру")]
     public string Password { get; set; } = String.Empty;
     [Required(ErrorMessage = "Підтвердження паролю є обов'язковим")]

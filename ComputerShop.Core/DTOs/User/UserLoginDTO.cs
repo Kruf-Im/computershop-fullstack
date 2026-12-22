@@ -11,6 +11,6 @@ public class UserLoginDTO
     [RegularExpression(@"^380\d{9}$", ErrorMessage = "Телефон має 12 цифр")]
     public string? Phonenumber { get; set; }
     [Required(ErrorMessage = "Пароль є обов'язковим")]
-    [StringLength(20, MinimumLength = 6, ErrorMessage = "Пароль має бути від 6 до 20 символів")]
+    [StringLength(64, MinimumLength = 6, ErrorMessage = "Пароль має бути від 6 до 64 символів")]
     public string Password { get; set; } = string.Empty;
 }
