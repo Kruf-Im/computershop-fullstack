@@ -19,14 +19,14 @@ public class CategoryService : ICategoryService
         _logger = logger;
     }
     
-    public async Task<List<CategorySimpleDTO>> GetCategoryPathAsync(int categoryId)
+    public async Task<List<CategoryDto>> GetCategoryPathAsync(int categoryId)
     {
-        var path = new List<CategorySimpleDTO>();
+        var path = new List<CategoryDto>();
         var current = await _categoryRepository.GetByIdAsync(categoryId);
 
         while (current != null)
         {
-            path.Add(new CategorySimpleDTO()
+            path.Add(new CategoryDto()
             {
                 Id = current.Id,
                 Name = current.Name,
@@ -73,11 +73,11 @@ public class CategoryService : ICategoryService
         }
     }
 
-    public async Task<CategoryResponseDto?> GetByIdAsync(int id)
+    public async Task<CategoryDto?> GetByIdAsync(int id)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
         if (category == null) throw new NotFoundException("Category not found");
-        return new CategoryResponseDto()
+        return new CategoryDto()
         {
             Id = category.Id,
             Name = category.Name,
@@ -101,22 +101,22 @@ public class CategoryService : ICategoryService
             }).ToList();
     }
 
-    public async Task<List<CategorySimpleDTO>> GetMainCategoriesAsync()
+    public async Task<List<CategoryDto>> GetMainCategoriesAsync()
     {
         var categories =  await _categoryRepository.GetAllAsync();
         return categories.Where(c => c.ParentCategoryId == null)
-            .Select(c=> new CategorySimpleDTO()
+            .Select(c=> new CategoryDto()
             {
                 Id = c.Id,
                 Name = c.Name,
             }).ToList();
     }
 
-    public async Task<List<CategorySimpleDTO>> GetSubCategoriesAsync(int id)
+    public async Task<List<CategoryDto>> GetSubCategoriesAsync(int id)
     {
         var categories =  await _categoryRepository.GetAllAsync();
         return categories.Where(c => c.ParentCategoryId == id)
-            .Select(c=> new CategorySimpleDTO()
+            .Select(c=> new CategoryDto()
             {
                 Id = c.Id,
                 Name = c.Name,

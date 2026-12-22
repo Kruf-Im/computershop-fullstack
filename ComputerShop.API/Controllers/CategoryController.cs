@@ -25,13 +25,13 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet("main")]
-    public async Task<ActionResult<List<CategorySimpleDTO>>> GetMainCategories()
+    public async Task<ActionResult<List<CategoryDto>>> GetMainCategories()
     {
         return Ok(await _categoryService.GetMainCategoriesAsync());
     }
 
     [HttpGet("{id}/subcategories")]
-    public async Task<ActionResult<List<CategorySimpleDTO>>> GetSubCategories(int id)
+    public async Task<ActionResult<List<CategoryDto>>> GetSubCategories(int id)
     {
         return Ok(await _categoryService.GetSubCategoriesAsync(id));
     }
@@ -48,7 +48,7 @@ public class CategoryController : ControllerBase
     }
     
     [HttpGet("{id}")]
-    public async Task<ActionResult<CategoryResponseDto>> GetById(int id)
+    public async Task<ActionResult<CategoryDto>> GetById(int id)
     {
         return Ok(await _categoryService.GetByIdAsync(id));
     }

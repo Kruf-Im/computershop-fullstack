@@ -9,7 +9,7 @@ public class ProductDetailsDto : ProductResponseDTO
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     
-    public List<CategorySimpleDTO> CategoryPath { get; set; } = null!;
+    public List<CategoryDto> CategoryPath { get; set; } = null!;
     public List<string> ImageURLs { get; set; } = null!;
     public List<ProductSpecificationDto> ProductSpecifications { get; set; } = null!;
 }

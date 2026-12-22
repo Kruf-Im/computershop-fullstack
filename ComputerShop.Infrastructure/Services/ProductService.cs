@@ -78,7 +78,7 @@ public class ProductService : IProductService
             MaxPrice = rawFilterData.Any() ? rawFilterData.Max(p => p.Price) : 0,
             SubCategories = filter.CategoryId.HasValue 
                 ? await _categoryService.GetSubCategoriesAsync(filter.CategoryId.Value) 
-                : new List<CategorySimpleDTO>(),
+                : new List<CategoryDto>(),
             Specifications = rawFilterData
                 .SelectMany(p => p.Specs)
                 .GroupBy(ps => ps.Name)
