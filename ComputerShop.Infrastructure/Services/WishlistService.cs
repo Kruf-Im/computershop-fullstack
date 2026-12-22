@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
@@ -11,11 +13,13 @@ public class WishlistService : IWishlistService
 {
     private readonly IWishlistRepository _wishlistRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IMapper _mapper;
     private readonly ILogger<WishlistService> _logger;
-    public WishlistService(IWishlistRepository wishlistRepository,  IProductRepository productRepository,  ILogger<WishlistService> logger)
+    public WishlistService(IWishlistRepository wishlistRepository,  IProductRepository productRepository, IMapper mapper,  ILogger<WishlistService> logger)
     {
         _wishlistRepository = wishlistRepository;
         _productRepository = productRepository;
+        _mapper = mapper;
         _logger = logger;
     }
     public async Task<List<ProductResponseDTO>> GetWishlistedProductsAsync(int userId)
@@ -23,24 +27,15 @@ public class WishlistService : IWishlistService
         return await _wishlistRepository.GetQueryable()
             .Where(x => x.UserId == userId && !x.Product.IsDeleted)
             .OrderByDescending(x => x.CreatedAt)
-            .Select(i => new ProductResponseDTO()
-            {
-                Id = i.ProductId,
-                Name = i.Product.Name,
-                Price = i.Product.Price,
-                OldPrice = i.Product.OldPrice,
-                IsInStock = i.Product.Stock > 0,
-                MainImage = i.Product.MainImage != null ? i.Product.MainImage.ImageUrl : "placeholder.jpg",
-                ReviewsCount = i.Product.Reviews.Count,
-                Rating = i.Product.Reviews.Any() ? (int)i.Product.Reviews.Average(r => r.Rating) : 0,
-            })
+            .Select(x => x.Product)
+            .ProjectTo<ProductResponseDTO>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 
     public async Task<List<int>> GetWishlistProductIdsAsync(int userId)
     {
         return await _wishlistRepository.GetQueryable()
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId && !x.Product.IsDeleted)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => x.ProductId)
             .ToListAsync();
@@ -77,12 +72,9 @@ public class WishlistService : IWishlistService
 
     public async Task ClearWishlistAsync(int userId)
     {
-        var items = await _wishlistRepository.GetQueryable()
+        await _wishlistRepository.GetQueryable()
             .Where(x => x.UserId == userId)
-            .ToListAsync();
-
-        foreach (var item in items)
-            await _wishlistRepository.DeleteAsync(item);
+            .ExecuteDeleteAsync();
 
         _logger.LogDebug("User {UserId} cleared their wishlist", userId);
 
