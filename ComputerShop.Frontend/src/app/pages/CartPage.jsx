@@ -45,16 +45,16 @@ function CartPage() {
             fetchCart();
         } catch (ex) {
             const status = ex.response?.status;
-            let errorMessage = getErrorMessage(ex, {
+            let message = getErrorMessage(ex, {
                 409: "Нажаль, на складі недостатньо цього товару",
                 404: "Товар не знайдено"
-            });
+            }, "Не вдалося оновити кількість товару. Спробуйте ще раз.");
+            
             if (status === 404) {
                 fetchCart();
-            } else {
-                errorMessage = "Не вдалося оновити кількість товару. Спробуйте ще раз.";
             }
-            setError({productId, errorMessage});
+            
+            setError({productId, message});
             setTimeout(() => setError(null), 3000);
             console.error(ex);
         }
