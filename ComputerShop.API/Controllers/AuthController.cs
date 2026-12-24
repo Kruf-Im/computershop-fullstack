@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace ComputerShop.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("fixed")]
+[EnableRateLimiting("auth")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

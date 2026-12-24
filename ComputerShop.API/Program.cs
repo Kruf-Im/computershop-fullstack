@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using ComputerShop.API.ExceptionHandling;
@@ -60,13 +61,22 @@ builder.Services.AddHttpClient<INovaPoshtaService, NovaPoshtaService>(c =>
 
 builder.Services.AddRateLimiter(opt =>
 {
-    opt.AddFixedWindowLimiter(policyName: "fixed", o =>
-    {
-        o.PermitLimit = 10;
-        o.Window = TimeSpan.FromSeconds(10);
-        o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        o.QueueLimit = 2;
-    });
+    opt.AddPolicy("fixed", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey:ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? ctx.Connection.RemoteIpAddress?.ToString()
+        ?? "unknown", 
+        factory: _ => new FixedWindowRateLimiterOptions()
+        {
+            PermitLimit = 100,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+    opt.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions()
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1)
+        }));
     opt.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 
@@ -169,10 +179,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors("MyAllowSpecificOrigins");
-app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.UseStaticFiles();
 
