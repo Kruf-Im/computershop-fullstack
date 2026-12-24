@@ -53,15 +53,10 @@ public class ReviewService : IReviewService
             TotalCount = total
         };
     }
-
-    public async Task<bool> ReviewExistsAsync(int productId, int userId)
-    {
-        return await _reviewRepository.ReviewExistsAsync(productId, userId); 
-    }
-
     public async Task CreateReviewAsync(int userId, ReviewCreateDTO reviewDTO)
     {
         if (await ReviewExistsAsync(reviewDTO.ProductId, userId))
+        if (await _reviewRepository.ReviewExistsAsync(reviewDTO.ProductId, userId))
         {
             throw new ConflictException("Review already exists");
         }
