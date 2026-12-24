@@ -52,7 +52,7 @@ public class WishlistService : IWishlistService
         }
         else
         {
-            if (!await _productRepository.GetQueryable().AnyAsync(p=>p.Id == productId && !p.IsDeleted))
+            if (!await _productRepository.ExistsAsync(productId))
             {
                 throw new NotFoundException($"Product with id {productId} not found");
             }
