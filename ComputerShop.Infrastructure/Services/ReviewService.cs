@@ -12,12 +12,14 @@ namespace ComputerShop.Infrastructure.Services;
 public class ReviewService : IReviewService
 {
     private readonly IReviewRepository _reviewRepository;
+    private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
     private readonly ILogger<ReviewService> _logger;
 
-    public ReviewService(IReviewRepository reviewRepository, IMapper mapper,  ILogger<ReviewService> logger)
+    public ReviewService(IReviewRepository reviewRepository, IProductRepository productRepository, IMapper mapper,  ILogger<ReviewService> logger)
     {
         _reviewRepository = reviewRepository;
+        _productRepository = productRepository;
         _mapper = mapper;
         _logger = logger;
     }
@@ -55,7 +57,10 @@ public class ReviewService : IReviewService
     }
     public async Task CreateReviewAsync(int userId, ReviewCreateDTO reviewDTO)
     {
-        if (await ReviewExistsAsync(reviewDTO.ProductId, userId))
+        if (!await _productRepository.ExistsAsync(reviewDTO.ProductId))
+        {
+            throw new NotFoundException("Product not found");
+        }
         if (await _reviewRepository.ReviewExistsAsync(reviewDTO.ProductId, userId))
         {
             throw new ConflictException("Review already exists");
