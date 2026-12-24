@@ -42,14 +42,6 @@ public class ProfileController : ControllerBase
         await _userService.ChangePasswordAsync(User.GetUserId(), userChangePasswordDTO); 
         return Ok();
     }
-    
-    [HttpPut("{id}/password")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ChangePasswordAdmin(int id, string password)
-    {
-        await _userService.ChangePasswordAsync(id, password);
-        return Ok();
-    }
 
     [HttpPut]
     [Authorize]

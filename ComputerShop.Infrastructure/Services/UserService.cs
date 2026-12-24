@@ -54,17 +54,6 @@ public class UserService : IUserService
         _logger.LogInformation("User {UserId} changed their password", userId);
     }
 
-    public async Task ChangePasswordAsync(int userId, string newPassword)
-    {
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException("User not found");
-        }
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-        await _userRepository.UpdateAsync(user);
-    }
-
     public async Task UpdateUserAsync(int userId, UserUpdateDTO userUpdateDTO)
     {
         var user = await _userRepository.GetByIdAsync(userId);
