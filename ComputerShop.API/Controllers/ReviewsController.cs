@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs;
@@ -21,7 +22,7 @@ public class ReviewsController : ControllerBase
     }
     
     [HttpGet]
-    public async Task<ActionResult<PagedResponseDto<ReviewResponseDTO>>> GetProductReviewsAsync([FromQuery] int productId, [FromQuery] int page = 1, [FromQuery] int pageSize = 5)
+    public async Task<ActionResult<PagedResponseDto<ReviewResponseDTO>>> GetProductReviewsAsync([FromQuery] int productId, [FromQuery, Range(1, int.MaxValue)] int page = 1, [FromQuery, Range(1, 24)] int pageSize = 5)
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
         int? currentUserId = userIdClaim != null ? int.Parse(userIdClaim.Value) : null;
