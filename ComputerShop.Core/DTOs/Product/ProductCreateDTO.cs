@@ -16,7 +16,7 @@ public class ProductCreateDTO
     [Range(0, int.MaxValue, ErrorMessage = "Кількість товару не може бути від'ємною")]
     public int Stock { get; set; }
     [Required(ErrorMessage = "Категорія є обов'язковою")]
-    [Range(0, int.MaxValue, ErrorMessage = "Обрано некоректну категорію")]
+    [Range(1, int.MaxValue, ErrorMessage = "Обрано некоректну категорію")]
     public int CategoryId { get; set; }
     [Required(ErrorMessage = "Зображення є обов'язковими")]
     [MinLength(1, ErrorMessage = "Товар повинен мати хоча б 1 зображення")]

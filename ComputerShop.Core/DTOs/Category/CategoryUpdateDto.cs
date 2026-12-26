@@ -8,6 +8,6 @@ public class CategoryUpdateDto
     [Required(ErrorMessage = "Назва є обов'язковою")]
     [StringLength(50, MinimumLength = 3, ErrorMessage = "Назва має бути від 3 до 50 символів")]
     public string Name { get; set; }
-    [Range(0, int.MaxValue)]
+    [Range(1, int.MaxValue)]
     public int? ParentCategoryId { get; set; }
 }
