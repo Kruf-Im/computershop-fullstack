@@ -267,12 +267,12 @@ public class ProductService : IProductService
 
     public async Task<ProductDetailsDto> GetProductDetailsAsync(int id)
     {
-        var product = _productRepository.GetQueryable()
+        var product = await _productRepository.GetQueryable()
             .Include(p => p.Images)
             .Include(p => p.ProductSpecifications)
             .ThenInclude(sp => sp.SpecificationKey)
             .Include(p=>p.Reviews)
-            .FirstOrDefault(p => p.Id == id);
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (product == null || product.IsDeleted)
             throw new NotFoundException("Product not found");
         var dto = _mapper.Map<ProductDetailsDto>(product);
@@ -314,11 +314,11 @@ public class ProductService : IProductService
         if (dto.CategoryId.HasValue && !await _categoryRepository.ExistsAsync(dto.CategoryId.Value))
             throw new NotFoundException("Category not found");
         
-        var product = _productRepository.GetQueryable()
+        var product = await _productRepository.GetQueryable()
             .Include(p => p.Images)
             .Include(p => p.ProductSpecifications)
             .ThenInclude(sp => sp.SpecificationKey)
-            .FirstOrDefault(p => p.Id == id);
+            .FirstOrDefaultAsync(p => p.Id == id);
 
         if (product == null || product.IsDeleted)
             throw new NotFoundException("Product not found");
