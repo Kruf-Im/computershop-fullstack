@@ -1,12 +1,14 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using AutoMapper;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Enums;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ComputerShop.Infrastructure.Services;
@@ -15,11 +17,14 @@ public class AuthService : IAuthService
 {
     private readonly IAuthRepository _repository;
     private readonly IConfiguration _configuration;
-    
-    public AuthService(IAuthRepository repository, IConfiguration configuration)
+    private readonly ILogger<AuthService> _logger;
+    private readonly IMapper _mapper;
+    public AuthService(IAuthRepository repository, IConfiguration configuration,  ILogger<AuthService> logger,  IMapper mapper)
     {
         _repository = repository;
         _configuration = configuration;
+        _logger = logger;
+        _mapper = mapper;
     }
     
     public async Task<UserResponseDto> LoginAsync(UserLoginDTO loginDTO)
@@ -37,16 +42,10 @@ public class AuthService : IAuthService
         {
             throw new IncorrectCredentialsException("Incorrect username or password");
         }
-        string token = CreateToken(user);
-        return new UserResponseDto
-        {
-            Email = user.Email,
-            Name = user.Name,
-            Surname = user.Surname,
-            PhoneNumber = user.PhoneNumber,
-            Patronymic = user.Patronymic,
-            Token = token
-        };
+        var response = _mapper.Map<UserResponseDto>(user);
+        response.Token = CreateToken(user);
+        _logger.LogInformation("User {UserId} logged in", user.Id);
+        return response;
     }
 
     public async Task<UserResponseDto> RegisterAsync(UserRegisterDTO registerDTO)
@@ -57,28 +56,17 @@ public class AuthService : IAuthService
             throw new ConflictException("Phone number taken");
         
         string passwordHashed = BCrypt.Net.BCrypt.HashPassword(registerDTO.Password);
-        var user = new User
-        {
-            Name = registerDTO.Name,
-            Surname = registerDTO.Surname,
-            Patronymic = registerDTO.Patronymic,
-            Email = registerDTO.Email,
-            PhoneNumber = registerDTO.PhoneNumber,
-            PasswordHash = passwordHashed,
-            Role = UserRole.Customer,
-            CreatedAt = DateTime.UtcNow
-        };
+        var user = _mapper.Map<User>(registerDTO);
+        user.PasswordHash = passwordHashed;
+        user.Role = UserRole.Customer;
+        user.CreatedAt = DateTime.UtcNow;
+        
         await _repository.CreateAsync(user);
-        var token = CreateToken(user);
-        return new UserResponseDto
-        {
-            Name = user.Name,
-            Surname = user.Surname,
-            Patronymic = user.Patronymic,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber,
-            Token = token
-        };
+        _logger.LogInformation("User {UserId} registered", user.Id);
+        
+        var response = _mapper.Map<UserResponseDto>(user);
+        response.Token = CreateToken(user);
+        return response;
     }
 
     private string CreateToken(User user)

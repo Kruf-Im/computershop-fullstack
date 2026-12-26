@@ -47,7 +47,7 @@ public class ComputerShopDb : DbContext
             .HasConversion<double>();
         modelBuilder.Entity<OrderProduct>()
             .HasOne(op => op.Product)
-            .WithMany()
+            .WithMany(p => p.OrderProducts)
             .HasForeignKey(op => op.ProductId)
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ProductImage>()

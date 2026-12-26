@@ -265,9 +265,6 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("ProductId1")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("Quantity")
                         .HasColumnType("INTEGER");
 
@@ -276,8 +273,6 @@ namespace ComputerShop.Infrastructure.Migrations
                     b.HasIndex("OrderId");
 
                     b.HasIndex("ProductId");
-
-                    b.HasIndex("ProductId1");
 
                     b.ToTable("OrderProducts");
                 });
@@ -650,14 +645,10 @@ namespace ComputerShop.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("ComputerShop.Core.Models.Product", "Product")
-                        .WithMany()
+                        .WithMany("OrderProducts")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("ComputerShop.Core.Models.Product", null)
-                        .WithMany("OrderProducts")
-                        .HasForeignKey("ProductId1");
 
                     b.Navigation("Order");
 

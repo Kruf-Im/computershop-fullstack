@@ -25,26 +25,6 @@ export const AuthProvider = ({children}) =>{
             console.error("Error fetching user info:", ex);
         }
     };
-
-    useEffect(()=>{
-        const token = localStorage.getItem('token');
-        if (token){
-            try{
-                const decoded = jwtDecode(token);
-                if(decoded.exp*1000 > Date.now()){
-                    setUser(decoded);
-                }
-                else{
-                    logout();
-                }
-            }
-            catch{
-                logout();
-            }
-        }
-        setLoading(false);
-    }, []);
-
     const login = async (userData) => {
         const token = userData?.token;
         if(!token){
@@ -68,6 +48,27 @@ export const AuthProvider = ({children}) =>{
         setUser(null);
         window.dispatchEvent(new Event("storage_updated"));
     };
+
+    useEffect(()=>{
+        const token = localStorage.getItem('token');
+        if (token){
+            try{
+                const decoded = jwtDecode(token);
+                if(decoded.exp*1000 > Date.now()){
+                    setUser(decoded);
+                }
+                else{
+                    logout();
+                }
+            }
+            catch{
+                logout();
+            }
+        }
+        setLoading(false);
+    }, []);
+
+    
     return(
         <AuthContext.Provider value={{user, login, logout, loading}}>
             {children}

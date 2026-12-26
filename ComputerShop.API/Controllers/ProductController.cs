@@ -50,30 +50,16 @@ public class ProductController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductUpdateResponseDto>> GetAdminById(int id)
     {
-        try
-        {
-            var product = await _productService.GetProductAdminAsync(id);
-            return Ok(product);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var product = await _productService.GetProductAdminAsync(id);
+        return Ok(product);
     }
 
     [HttpGet("admin")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<PagedResponseDto<ProductDetailsDto>>> GetAdmin([FromQuery] AdminFilterDto filter)
     {
-        try
-        {
-            var products = await _productService.GetProductsAdminAsync(filter);
-            return Ok(products);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var products = await _productService.GetProductsAdminAsync(filter);
+        return Ok(products);
     }
 
     [HttpPost("list")]
@@ -81,102 +67,53 @@ public class ProductController : ControllerBase
     {
         if (ids == null || !ids.Any())
             return Ok(new List<ProductResponseDTO>());
-        try
-        {
-            return Ok(await _productService.GetProductsByIdsAsync(ids));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(await _productService.GetProductsByIdsAsync(ids));
     }
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(ProductCreateDTO dto)
     {
-        try
-        {
-            await _productService.CreateProductAsync(dto);
-            return Created();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.CreateProductAsync(dto);
+        return Created();
     }
 
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
     {
-        try
-        {
-            await _productService.UpdateProductAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.UpdateProductAsync(id, dto);
+        return NoContent();
     }
 
     [HttpPatch("{id}/stock")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateStock(int id, UpdateStockDto dto)
     {
-        try
-        {
-            await _productService.UpdateStockAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.UpdateStockAsync(id, dto);
+        return NoContent();
     }
     
     [HttpPatch("{id}/discount")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateDiscount(int id, UpdateDiscountDto dto)
     {
-        try
-        {
-            await _productService.UpdateDiscountAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.UpdateDiscountAsync(id, dto);
+        return NoContent();
     }
 
     [HttpPost("{id}/restore")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Restore(int id)
     {
-        try
-        {
-            await _productService.RestoreProductAsync(id);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.RestoreProductAsync(id);
+        return Ok();
     }
 
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        try
-        {
-            await _productService.SoftDeleteProductAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _productService.SoftDeleteProductAsync(id);
+        return NoContent();
     }
 }

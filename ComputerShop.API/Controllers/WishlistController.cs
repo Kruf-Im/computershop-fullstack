@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -21,8 +22,7 @@ public class WishlistController : ControllerBase
     [Authorize]
     public async Task<ActionResult<List<ProductResponseDTO>>> GetUserWishlist()
     {
-        int userId = GetUserId();
-        var products = await _wishlistService.GetWishlistedProductsAsync(userId);
+        var products = await _wishlistService.GetWishlistedProductsAsync(User.GetUserId());
         return Ok(products);
     }
 
@@ -30,16 +30,14 @@ public class WishlistController : ControllerBase
     [Authorize]
     public async Task<ActionResult<List<int>>> GetWishlistedProductsIdsAsync()
     {
-        int userId = GetUserId();
-        return Ok(await _wishlistService.GetWishlistProductIdsAsync(userId));
+        return Ok(await _wishlistService.GetWishlistProductIdsAsync(User.GetUserId()));
     }
 
     [HttpPost("{productId}")]
     [Authorize]
     public async Task<ActionResult<List<int>>> Toggle(int productId)
     {
-        int userId = GetUserId();
-        var response = await _wishlistService.ToggleWishlistAsync(userId, productId);
+        var response = await _wishlistService.ToggleWishlistAsync(User.GetUserId(), productId);
         return Ok(response);
     }
     
@@ -47,16 +45,8 @@ public class WishlistController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Clear()
     {
-        int userId = GetUserId();
-        await _wishlistService.ClearWishlistAsync(userId);
+        await _wishlistService.ClearWishlistAsync(User.GetUserId());
         return NoContent();
     }
-    
-    private int GetUserId()
-    {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
-        if (claim == null)
-            throw new Exception("Unauthorized");
-        return int.Parse(claim.Value);
-    }
+
 }

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ComputerShop.Core.DTOs;
 
 public class ProductFilterDto
@@ -9,6 +11,6 @@ public class ProductFilterDto
     public Dictionary<string, List<string>>? Specifications { get; set; }
     public string? SortBy { get; set; }
 
-    public int PageNumber { get; set; } = 1;
-    public int PageSize { get; set; } = 20;
+    [Range(1, int.MaxValue)] public int PageNumber { get; set; } = 1;
+    [Range(1, 64)] public int PageSize { get; set; } = 20;
 }

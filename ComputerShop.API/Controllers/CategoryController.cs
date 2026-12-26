@@ -25,13 +25,13 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet("main")]
-    public async Task<ActionResult<List<CategorySimpleDTO>>> GetMainCategories()
+    public async Task<ActionResult<List<CategoryDto>>> GetMainCategories()
     {
         return Ok(await _categoryService.GetMainCategoriesAsync());
     }
 
     [HttpGet("{id}/subcategories")]
-    public async Task<ActionResult<List<CategorySimpleDTO>>> GetSubCategories(int id)
+    public async Task<ActionResult<List<CategoryDto>>> GetSubCategories(int id)
     {
         return Ok(await _categoryService.GetSubCategoriesAsync(id));
     }
@@ -39,14 +39,7 @@ public class CategoryController : ControllerBase
     [HttpGet("{id}/specifications")]
     public async Task<ActionResult<List<SpecificationResponseDto>>> GetSpecifications(int id)
     {
-        try
-        {
-            return Ok(await _categoryService.GetSpecificationsAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(await _categoryService.GetSpecificationsAsync(id));
     }
     [HttpGet("{id}/specifications/values")]
     public async Task<ActionResult<List<FilterGroupResponseDTO>>> GetSpecificationsValues(int id)
@@ -55,11 +48,9 @@ public class CategoryController : ControllerBase
     }
     
     [HttpGet("{id}")]
-    public async Task<ActionResult<CategoryResponseDto>> GetById(int id)
+    public async Task<ActionResult<CategoryDto>> GetById(int id)
     {
-        var category = await _categoryService.GetByIdAsync(id);
-        if (category == null) return NotFound();
-        return Ok(category);
+        return Ok(await _categoryService.GetByIdAsync(id));
     }
     
     [HttpPost]
@@ -75,21 +66,14 @@ public class CategoryController : ControllerBase
     public async Task<IActionResult> UpdateCategory(CategoryUpdateDto dto)
     {
         await _categoryService.UpdateCategoryAsync(dto);
-        return Created();
+        return NoContent();
     }
     
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        try 
-        {
-            await _categoryService.DeleteCategoryAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _categoryService.DeleteCategoryAsync(id);
+        return NoContent();
     }
 }

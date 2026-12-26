@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs.Order;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
@@ -21,85 +22,39 @@ public class OrderController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetOrdersFiltered([FromQuery] OrderFilterDto filter)
     {
-        try
-        {
-            int userId = GetUserId();
-            var orders = await _orderService.GetUserOrdersAsync(userId, filter);
+            var orders = await _orderService.GetUserOrdersAsync(User.GetUserId(), filter);
             return Ok(orders);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
     }
 
     [HttpGet("admin")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAdmin([FromQuery] OrderFilterDto filter)
     {
-        try
-        {
-            var orders = await _orderService.GetAllOrdersAsync(filter);
-            return Ok(orders);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var orders = await _orderService.GetAllOrdersAsync(filter);
+        return Ok(orders);
     }
 
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _orderService.CreateOrderAsync(userId, dto);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _orderService.CreateOrderAsync(User.GetUserId(), dto);
+        return Ok();
     }
 
     [HttpPatch("admin/{id}/status")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateOrderStatusAsync(int id, [FromBody] OrderStatusUpdateDto dto)
     {
-        try
-        {
-            await _orderService.UpdateOrderStatusAsync(id, dto);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _orderService.UpdateOrderStatusAsync(id, dto);
+        return Ok();
     }
 
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> CancelOrder(int id)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _orderService.CancelOrderAsync(id, userId);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
-    }
-    
-    private int GetUserId()
-    {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
-        if (claim == null)
-            throw new Exception("Unauthorized");
-        return int.Parse(claim.Value);
+        await _orderService.CancelOrderAsync(id, User.GetUserId());
+        return NoContent();
     }
 }

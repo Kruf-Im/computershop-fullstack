@@ -21,4 +21,9 @@ public class ProductRepository : GenericRepository<Product>, IProductRepository
             .Include(p=>p.ProductSpecifications).ThenInclude(ps=>ps.SpecificationKey)
             .FirstOrDefaultAsync(p => p.Id == id);
     }
+
+    public async Task<bool> ExistsAsync(int id)
+    {
+        return await _dbSet.AnyAsync(p => p.Id == id && !p.IsDeleted);
+    }
 }

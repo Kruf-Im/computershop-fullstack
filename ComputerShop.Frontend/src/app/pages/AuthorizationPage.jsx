@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import agent from '../../api/axios';
 import { PhoneInput } from '../components/ui/PhoneInput';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { getErrorMessage } from '../../utils/apiError';
 
 function AuthorizationPage() {
     usePageTitle("Авторизація")
@@ -72,18 +73,22 @@ function AuthorizationPage() {
             }
             navigate("/");
         } catch (ex) {
-            const responseData = ex.response?.data;
-
-            if (responseData?.errors) {
+            const data = ex.response?.data;
+            if (data?.errors) {
                 const serverErrors = {};
-                Object.keys(responseData.errors).forEach(key => {
+                Object.keys(data.errors).forEach(key => {
                     const clientKey = key.charAt(0).toLowerCase() + key.slice(1);
-                    serverErrors[clientKey] = responseData.errors[key][0];
+                    serverErrors[clientKey] = data.errors[key][0];
                 });
                 setFieldErrors(serverErrors);
-            } else {
-                setGeneralError(typeof responseData === 'string' ? responseData : "Помилка авторизації");
+                return;
             }
+            setGeneralError(getErrorMessage(ex, {
+                400: "Невірні дані. Перевірте введену інформацію.",
+                401: "Невірна електронна пошта або пароль.",
+                409: "Користувач з такою електронною поштою чи номером телефону вже існує.",
+                429: "Забагато спроб. Зачекайте кілька секунд і спробуйте знову",
+            }, "Помилка авторизації. Спробуйте ще раз."));
         }
     };
 

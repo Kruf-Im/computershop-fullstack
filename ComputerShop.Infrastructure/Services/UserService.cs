@@ -1,15 +1,21 @@
+using AutoMapper;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Exceptions;
 using ComputerShop.Core.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
 public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
-    public UserService(IUserRepository userRepository)
+    private readonly IMapper _mapper;
+    private readonly ILogger<UserService> _logger;
+    public UserService(IUserRepository userRepository, IMapper mapper, ILogger<UserService> logger)
     {
         _userRepository = userRepository;
+        _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<UserResponseDto> GetUserAsync(int userId)
@@ -19,29 +25,14 @@ public class UserService : IUserService
         {
             throw new NotFoundException("User not found");
         }
-        return new UserResponseDto
-        {
-            Name = user.Name,
-            Surname = user.Surname,
-            Patronymic = user.Patronymic,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber
-        };
+        var response = _mapper.Map<UserResponseDto>(user);
+        return response;
     }
 
     public async Task<List<UserAdminResponseDto>> GetAllUsersAsync()
     {
         var users = await _userRepository.GetAllAsync();
-        return users.Select(u=>new UserAdminResponseDto
-        {
-            UserId = u.Id,
-            Name = u.Name,
-            Surname = u.Surname,
-            Patronymic = u.Patronymic,
-            Email = u.Email,
-            Phone = u.PhoneNumber,
-            Role = u.Role
-        }).ToList();
+        return _mapper.Map<List<UserAdminResponseDto>>(users);
     }
 
     public async Task ChangePasswordAsync(int userId, UserChangePasswordDTO userChangePasswordDTO)
@@ -60,17 +51,7 @@ public class UserService : IUserService
         
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(userChangePasswordDTO.NewPassword);
         await _userRepository.UpdateAsync(user);
-    }
-
-    public async Task ChangePasswordAsync(int userId, string newPassword)
-    {
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException("User not found");
-        }
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-        await _userRepository.UpdateAsync(user);
+        _logger.LogInformation("User {UserId} changed their password", userId);
     }
 
     public async Task UpdateUserAsync(int userId, UserUpdateDTO userUpdateDTO)
@@ -85,17 +66,15 @@ public class UserService : IUserService
             if(await _userRepository.EmailExists(userUpdateDTO.Email))
                 throw new ConflictException("Email taken");
         }
-
         if (user.PhoneNumber != userUpdateDTO.PhoneNumber)
         {
             if(await _userRepository.PhoneNumberExists(userUpdateDTO.PhoneNumber))
                 throw new ConflictException("Phone number taken");
         }
-        user.Name = userUpdateDTO.Name;
-        user.Surname = userUpdateDTO.Surname;
-        user.Patronymic = userUpdateDTO.Patronymic;
-        user.Email = userUpdateDTO.Email;
-        user.PhoneNumber = userUpdateDTO.PhoneNumber;
+        
+        _mapper.Map(userUpdateDTO, user);
+        
         await _userRepository.UpdateAsync(user);
+        _logger.LogInformation("User {UserId} updated their profile", userId);
     }
 }

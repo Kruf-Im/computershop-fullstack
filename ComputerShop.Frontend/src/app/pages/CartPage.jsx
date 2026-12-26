@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Trash2, Minus, Plus } from "lucide-react";
 import agent from "../../api/axios";
 import { formatPrice } from '../../utils/formatting';
+import { getErrorMessage } from '../../utils/apiError';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 function CartPage() {
@@ -43,13 +44,18 @@ function CartPage() {
             });
             fetchCart();
         } catch (ex) {
-            if (ex.response?.data?.includes("Недостатньо товару")) {
-                setError({
-                    productId,
-                    message: "Нажаль, на складі більше немає цього товару"
-                });
-                setTimeout(() => setError(null), 3000);
+            const status = ex.response?.status;
+            let message = getErrorMessage(ex, {
+                409: "Нажаль, на складі недостатньо цього товару",
+                404: "Товар не знайдено"
+            }, "Не вдалося оновити кількість товару. Спробуйте ще раз.");
+            
+            if (status === 404) {
+                fetchCart();
             }
+            
+            setError({productId, message});
+            setTimeout(() => setError(null), 3000);
             console.error(ex);
         }
     };

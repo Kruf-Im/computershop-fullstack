@@ -12,7 +12,7 @@ public class ProductUpdateDto
     public decimal? Price { get; set; }
     [Range(0, int.MaxValue, ErrorMessage = "Кількість товару не може бути від'ємною")]
     public int? Stock { get; set; }
-    [Range(0, int.MaxValue, ErrorMessage = "Обрано некоректну категорію")]
+    [Range(1, int.MaxValue, ErrorMessage = "Обрано некоректну категорію")]
     public int? CategoryId { get; set; }
     [MinLength(1, ErrorMessage = "Товар повинен мати хоча б 1 зображення")]
     [MaxLength(8, ErrorMessage = "Товар не може мати більше 8 зображень")]

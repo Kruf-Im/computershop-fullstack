@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -23,24 +24,21 @@ public class CartController : ControllerBase
     [Authorize]
     public async Task<ActionResult<CartResponseDTO>> GetAll()
     {
-        int currentUserId = GetUserId();
-        return Ok(await _cartService.GetCart(currentUserId));
+        return Ok(await _cartService.GetCart(User.GetUserId()));
     }
     
     [HttpGet("ids")]
     [Authorize]
     public async Task<ActionResult<List<int>>> GetCartIdsAsync()
     {
-        int userId = GetUserId();
-        return Ok(await _cartService.GetCartIdsAsync(userId));
+        return Ok(await _cartService.GetCartIdsAsync(User.GetUserId()));
     }
 
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> AddToCart(int productId)
     {
-        int userId = GetUserId();
-        int count = await _cartService.AddToCartAsync(userId, productId);
+        int count = await _cartService.AddToCartAsync(User.GetUserId(), productId);
         return Ok(count);
     }
 
@@ -48,8 +46,7 @@ public class CartController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateQuantity(int productId, [FromBody] int quantity)
     {
-        int userId = GetUserId();
-        int count = await _cartService.UpdateQuantityAsync(userId, productId, quantity);
+        int count = await _cartService.UpdateQuantityAsync(User.GetUserId(), productId, quantity);
         return Ok(count);
     }
 
@@ -57,8 +54,7 @@ public class CartController : ControllerBase
     [Authorize]
     public async Task<IActionResult> RemoveFromCart(int productId)
     {
-        int userId = GetUserId();
-        int count = await _cartService.RemoveFromCartAsync(userId, productId);
+        int count = await _cartService.RemoveFromCartAsync(User.GetUserId(), productId);
         return Ok(count);
     }
 
@@ -66,16 +62,9 @@ public class CartController : ControllerBase
     [Authorize]
     public async Task<IActionResult> ClearCart()
     {
-        int userId = GetUserId();
-        int count = await _cartService.ClearCartAsync(userId);
+        int count = await _cartService.ClearCartAsync(User.GetUserId());
         return Ok(count);
     }
     
-    private int GetUserId()
-    {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
-        if (claim == null)
-            throw new Exception("Unauthorized");
-        return int.Parse(claim.Value);
-    }
+    
 }

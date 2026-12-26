@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using ComputerShop.API.Extensions;
 using ComputerShop.Core.DTOs;
 using ComputerShop.Core.Interfaces;
 using ComputerShop.Infrastructure.Services;
@@ -20,98 +22,53 @@ public class ReviewsController : ControllerBase
     }
     
     [HttpGet]
-    public async Task<ActionResult<PagedResponseDto<ReviewResponseDTO>>> GetProductReviewsAsync([FromQuery] int productId, [FromQuery] int page = 1, [FromQuery] int pageSize = 5)
+    public async Task<ActionResult<PagedResponseDto<ReviewResponseDTO>>> GetProductReviewsAsync([FromQuery] int productId, [FromQuery, Range(1, int.MaxValue)] int page = 1, [FromQuery, Range(1, 24)] int pageSize = 5)
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
         int? currentUserId = userIdClaim != null ? int.Parse(userIdClaim.Value) : null;
-        try
-        {
-            return Ok(await _reviewService.GetProductReviewsAsync(productId, currentUserId, page, pageSize));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(await _reviewService.GetProductReviewsAsync(productId, currentUserId, page, pageSize));
     }
 
     [HttpGet("admin/all")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<PagedResponseDto<ReviewAdminResponseDTO>>> GetAllAdmin([FromQuery] ReviewAdminFilterDTO filter)
     {
-        try
-        {
-            var reviews = await _reviewService.GetFilteredReviewsAsync(filter);
-            return Ok(reviews);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var reviews = await _reviewService.GetFilteredReviewsAsync(filter);
+        return Ok(reviews);
     }
 
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> Create(ReviewCreateDTO dto)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _reviewService.CreateReviewAsync(userId, dto);
-            return Created();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _reviewService.CreateReviewAsync(User.GetUserId(), dto);
+        return Created();
     }
 
     [HttpPut("{id}")]
     [Authorize]
     public async Task<IActionResult> Update(int id, ReviewUpdateDTO dto)
     {
-        int userId = GetUserId();
-        try
-        {
-            await _reviewService.EditReviewAsync(userId, id, dto);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _reviewService.EditReviewAsync(User.GetUserId(), id, dto); 
+        return Ok();
     }
     
     [HttpPatch("{id}/approve")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ApproveReview(int id, [FromBody] bool isApproved)
     {
-        try
-        {
-            await _reviewService.SetApprovalAsync(id, isApproved);
-            return Ok();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _reviewService.SetApprovalAsync(id, isApproved);
+        return Ok();
     }
 
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
-        int userId = GetUserId();
         bool isAdmin = User.IsInRole("Admin");
         
-        await _reviewService.DeleteReviewAsync(id, userId, isAdmin);
+        await _reviewService.DeleteReviewAsync(id, User.GetUserId(), isAdmin);
         return NoContent();
     }
-    
-    private int GetUserId()
-    {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
-        if (claim == null)
-            throw new Exception("Unauthorized");
-        return int.Parse(claim.Value);
-    }
+
 }

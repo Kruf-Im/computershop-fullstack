@@ -21,29 +21,15 @@ public class StatsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<DashboardSummaryDto>> GetSummary([FromQuery] string period = "month")
     {
-        try
-        {
-            var summary = await _statsService.GetDashboardSummaryAsync(period);
-            return Ok(summary);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var summary = await _statsService.GetDashboardSummaryAsync(period);
+        return Ok(summary);
     }
-    // Get sales chart?
+
     [HttpGet("chart")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<List<SalesChartPointDto>>> GetChart([FromQuery] string period = "month")
     {
-        try
-        {
-            var chartData = await _statsService.GetSalesChartAsync(period);
-            return Ok(chartData);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var chartData = await _statsService.GetSalesChartAsync(period);
+        return Ok(chartData);
     }
 }

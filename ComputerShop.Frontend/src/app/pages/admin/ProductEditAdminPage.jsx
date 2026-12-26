@@ -147,6 +147,7 @@ export default function ProductEditAdminPage() {
                 const newUrl = new URL(string);
                 return newUrl.protocol === 'http:' || newUrl.protocol === 'https:';
             } catch (ex) {
+                console.error(ex);
                 return false;
             }
         };

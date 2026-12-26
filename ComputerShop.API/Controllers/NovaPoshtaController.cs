@@ -1,10 +1,12 @@
 using ComputerShop.Core.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ComputerShop.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("fixed")]
 public class NovaPoshtaController : ControllerBase
 {
     private readonly INovaPoshtaService _novaPoshtaService;

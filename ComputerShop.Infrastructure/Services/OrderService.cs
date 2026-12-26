@@ -8,6 +8,7 @@ using ComputerShop.Core.Interfaces;
 using ComputerShop.Core.Models;
 using ComputerShop.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ComputerShop.Infrastructure.Services;
 
@@ -18,14 +19,16 @@ public class OrderService : IOrderService
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
     private readonly ComputerShopDb _dbContext;
+    private readonly ILogger<OrderService> _logger;
     public OrderService(IOrderRepository orderRepository, ICartRepository cartRepository, 
-        IProductRepository productRepository, IMapper mapper, ComputerShopDb dbContext)
+        IProductRepository productRepository, IMapper mapper, ComputerShopDb dbContext,  ILogger<OrderService> logger)
     {
         _orderRepository = orderRepository;
         _cartRepository = cartRepository;
         _productRepository = productRepository;
         _mapper = mapper;
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<PagedResponseDto<OrderResponseDto>> GetUserOrdersAsync(int userId, OrderFilterDto filter)
@@ -115,6 +118,8 @@ public class OrderService : IOrderService
         cart.Items.Clear();
         await _cartRepository.UpdateAsync(cart);
         await transaction.CommitAsync();
+        _logger.LogInformation("Order {OrderId} created by user {UserId}, total {TotalPrice}",
+            order.Id, userId, order.TotalPrice);
     }
 
     public async Task UpdateOrderStatusAsync(int orderId, OrderStatusUpdateDto dto)
@@ -162,8 +167,11 @@ public class OrderService : IOrderService
             await DeductOrderStock(order);
         }
         
+        var oldStatus = order.Status;
         order.Status = dto.Status;
         await _orderRepository.UpdateAsync(order);
+        _logger.LogInformation("Order {OrderId} status changed from {OldStatus} to {NewStatus}",
+            order.Id, oldStatus, order.Status);
     }
 
     public async Task CancelOrderAsync(int orderId, int userId)
@@ -179,6 +187,7 @@ public class OrderService : IOrderService
         await ReturnOrderStock(order);
         order.Status = OrderStatus.Cancelled;
         await _orderRepository.UpdateAsync(order);
+        _logger.LogInformation("Order {OrderId} cancelled by user {UserId}", order.Id, userId);
     }
 
     private async Task ReturnOrderStock(Order order)
