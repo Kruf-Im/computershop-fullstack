@@ -90,8 +90,10 @@ function AccountPage() {
 
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
+        setMessage(null);
+        setFieldErrors({});
         try {
-            await agent.put("/profile", profileData);
+            await agent.put("/profile", {...profileData, patronymic: profileData.patronymic?.trim() || null});
             setMessage({ type: "success", text: "Дані успішно оновлено!" });
         } catch (ex) {
             const status = ex.response?.status;
