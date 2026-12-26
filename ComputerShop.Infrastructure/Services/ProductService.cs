@@ -188,9 +188,9 @@ public class ProductService : IProductService
 
         var orderedQuery = query.OrderByDescending(p => p.Id);
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await orderedQuery.CountAsync();
 
-        var products = await query
+        var products = await orderedQuery
             .Include(p => p.MainImage)
             .Include(p => p.Reviews)
             .Include(p => p.ProductSpecifications)
