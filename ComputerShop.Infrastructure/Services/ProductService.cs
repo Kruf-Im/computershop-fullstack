@@ -399,7 +399,8 @@ public class ProductService : IProductService
     {
         var product = await _productRepository.GetByIdAsync(id);
         if (product == null)
-            return;
+            throw new NotFoundException("Product not found");
+        
         product.IsDeleted = true;
         await _productRepository.UpdateAsync(product);
         _logger.LogInformation("Product {ProductId} soft-deleted", id);
@@ -409,7 +410,8 @@ public class ProductService : IProductService
     {
         var product = await _productRepository.GetByIdAsync(id);
         if (product == null)
-            return;
+            throw new NotFoundException("Product not found");
+        
         product.IsDeleted = false;
         await _productRepository.UpdateAsync(product);
         _logger.LogInformation("Product {ProductId} restored", id);
