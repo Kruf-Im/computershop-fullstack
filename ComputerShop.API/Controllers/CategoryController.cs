@@ -66,7 +66,7 @@ public class CategoryController : ControllerBase
     public async Task<IActionResult> UpdateCategory(CategoryUpdateDto dto)
     {
         await _categoryService.UpdateCategoryAsync(dto);
-        return Created();
+        return NoContent();
     }
     
     [HttpDelete("{id}")]
